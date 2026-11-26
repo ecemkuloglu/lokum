@@ -1,0 +1,9 @@
+<Project>
+  <!-- Derleme çıktıları kaynak klasörlerinin dışına (build/) yazılır.
+       src/LokumJam.Core aynı zamanda bir Unity paketi; içinde bin/obj olursa
+       Unity onları da derlemeye çalışır. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)build/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)build/bin/$(MSBuildProjectName)/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

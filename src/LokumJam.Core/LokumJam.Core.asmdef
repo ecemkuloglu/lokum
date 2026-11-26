@@ -1,0 +1,7 @@
+{
+    "name": "LokumJam.Core",
+    "rootNamespace": "LokumJam.Core",
+    "references": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}

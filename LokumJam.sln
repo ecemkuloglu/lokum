@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{D44CA19A-63E7-4BEF-A43A-61F0A54FB1C7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LokumJam.Core", "src\LokumJam.Core\LokumJam.Core.csproj", "{A613672C-2BD2-41ED-A281-49E6441FE4B0}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{5DF1B673-CA9F-4D2D-9377-C3CFEB8697AC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LokumJam.Core.Tests", "tests\LokumJam.Core.Tests\LokumJam.Core.Tests.csproj", "{3F30B801-D85B-4584-AF94-9C17662BF52D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A613672C-2BD2-41ED-A281-49E6441FE4B0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A613672C-2BD2-41ED-A281-49E6441FE4B0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A613672C-2BD2-41ED-A281-49E6441FE4B0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A613672C-2BD2-41ED-A281-49E6441FE4B0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A613672C-2BD2-41ED-A281-49E6441FE4B0} = {D44CA19A-63E7-4BEF-A43A-61F0A54FB1C7}
+		{3F30B801-D85B-4584-AF94-9C17662BF52D} = {5DF1B673-CA9F-4D2D-9377-C3CFEB8697AC}
+	EndGlobalSection
+EndGlobal

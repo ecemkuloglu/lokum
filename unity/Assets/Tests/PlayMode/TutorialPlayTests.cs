@@ -1,0 +1,93 @@
+using System.Collections;
+using LokumJam.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace LokumJam.Game.Tests.PlayMode
+{
+    public class TutorialPlayTests
+    {
+        GameObject _root;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_root != null) Object.Destroy(_root);
+        }
+
+        GameController Spawn()
+        {
+            var cameraGo = new GameObject("Test Camera") { tag = "MainCamera" };
+            cameraGo.AddComponent<Camera>();
+            _root = new GameObject("Game");
+            cameraGo.transform.SetParent(_root.transform);
+            return _root.AddComponent<GameController>();
+        }
+
+        [UnityTest]
+        public IEnumerator Tutorial_PlayedThroughController_IsWonAndAllBlocksDisappear()
+        {
+            var game = Spawn();
+            yield return null; // Start() bölümü yükler
+
+            Assert.That(game.Board, Is.Not.Null);
+            Assert.That(Object.FindObjectsByType<BlockView>(), Has.Length.EqualTo(4));
+
+            const int pink = 1, green = 2, yellow = 3, orange = 4;
+            var solution = new[]
+            {
+                new Move(orange, Direction.Right, 1),
+                new Move(pink, Direction.Up, 2),
+                new Move(orange, Direction.Left, 1),
+                new Move(orange, Direction.Down, 4),
+                new Move(orange, Direction.Left, 1),
+                new Move(green, Direction.Down, 2),
+                new Move(green, Direction.Right, 2),
+                new Move(yellow, Direction.Right, 1),
+                new Move(yellow, Direction.Down, 1),
+            };
+
+            foreach (var move in solution)
+            {
+                Assert.That(game.ApplyMove(move), Is.Not.EqualTo(MoveOutcome.Invalid), move.ToString());
+                while (game.IsAnimating) yield return null;
+                yield return new WaitForSeconds(0.3f); // çıkış animasyonu bitsin
+            }
+
+            Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Won));
+            Assert.That(Object.FindObjectsByType<BlockView>(), Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator BlockView_EndsAtBoardPositionAfterMove()
+        {
+            var game = Spawn();
+            yield return null;
+
+            game.ApplyMove(new Move(4, Direction.Right, 1)); // turuncu (1,0) → (2,0)
+            yield return new WaitForSeconds(0.3f);
+
+            var view = System.Linq.Enumerable.First(Object.FindObjectsByType<BlockView>(), v => v.BlockId == 4);
+            // 6x6 tahtada (2,0) hücresinin merkezi: x = 2 - 2.5, y = 2.5
+            Assert.That(view.transform.localPosition.x, Is.EqualTo(-0.5f).Within(0.001f));
+            Assert.That(view.transform.localPosition.y, Is.EqualTo(2.5f).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator Restart_RestoresInitialState()
+        {
+            var game = Spawn();
+            yield return null;
+
+            game.ApplyMove(new Move(4, Direction.Right, 1));
+            yield return new WaitForSeconds(0.3f);
+            game.Restart();
+            yield return null;
+
+            Assert.That(game.Board.MovesUsed, Is.EqualTo(0));
+            Assert.That(game.Board.PositionOf(4), Is.EqualTo(new Cell(1, 0)));
+            Assert.That(Object.FindObjectsByType<BlockView>(), Has.Length.EqualTo(4));
+        }
+    }
+}

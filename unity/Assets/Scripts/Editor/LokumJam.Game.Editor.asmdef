@@ -1,0 +1,6 @@
+{
+    "name": "LokumJam.Game.Editor",
+    "rootNamespace": "LokumJam.Game.Editor",
+    "references": ["LokumJam.Core", "LokumJam.Game"],
+    "includePlatforms": ["Editor"]
+}

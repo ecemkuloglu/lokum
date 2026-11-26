@@ -1,0 +1,7 @@
+{
+  "name": "com.lokumjam.core",
+  "version": "0.1.0",
+  "displayName": "Lokum Jam Core",
+  "description": "Saf C# oyun mantığı: tahta, bloklar, kapılar, hamleler. Unity motoruna bağımlı değil.",
+  "unity": "6000.0"
+}

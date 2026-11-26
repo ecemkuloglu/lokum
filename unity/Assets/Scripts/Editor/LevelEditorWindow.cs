@@ -23,9 +23,9 @@ namespace LokumJam.Game.Editor
     /// </summary>
     public sealed class LevelEditorWindow : EditorWindow
     {
-        enum Tool { Block, Wall, Gate, Recolor, Erase }
+        enum Tool { Block, Wall, Gate, Recolor, KeyLock, Erase }
 
-        static readonly string[] ToolNames = { "Blok", "Duvar", "Kapı", "Boya", "Sil" };
+        static readonly string[] ToolNames = { "Blok", "Duvar", "Kapı", "Boya", "Anahtar/Kilit", "Sil" };
         static readonly string[] ToolHints =
         {
             "Boş hücrelerin üzerinden sürükle: bırakınca seçili renkte blok olur.",
@@ -187,7 +187,15 @@ namespace LokumJam.Game.Editor
             {
                 if (!TryParseColor(gate.color, out var color)) color = BlockColor.Cream;
                 var side = LevelConverter.ParseSide(gate.side);
-                EditorGUI.DrawRect(GateRect(origin, side, gate.start, gate.start + gate.length - 1), LokumTheme.Eminonu.ColorOf(color));
+                var rect = GateRect(origin, side, gate.start, gate.start + gate.length - 1);
+                EditorGUI.DrawRect(rect, LokumTheme.Eminonu.ColorOf(color));
+                if (gate.locked)
+                {
+                    // Kilitli kapı: koyu çizgili, ortasında küçük kilit kutusu.
+                    EditorGUI.DrawRect(Inset(rect, 3), new Color(0f, 0f, 0f, 0.45f));
+                    var center = rect.center;
+                    EditorGUI.DrawRect(new Rect(center.x - 7, center.y - 6, 14, 12), new Color(0.95f, 0.78f, 0.3f));
+                }
             }
 
             // Sürükleme önizlemeleri
@@ -220,6 +228,13 @@ namespace LokumJam.Game.Editor
 
             var first = cells.OrderBy(c => c.Y).ThenBy(c => c.X).First();
             GUI.Label(Inset(CellRect(origin, first), 6), block.id.ToString(), EditorStyles.boldLabel);
+            if (block.key)
+            {
+                // Anahtar lokum: hücrenin ortasında altın bir rozet.
+                var r = CellRect(origin, first);
+                EditorGUI.DrawRect(new Rect(r.center.x - 8, r.center.y - 8, 16, 16), new Color(0.95f, 0.78f, 0.3f));
+                GUI.Label(new Rect(r.center.x - 6, r.center.y - 9, 16, 18), "A", EditorStyles.boldLabel);
+            }
         }
 
         void HandleMouse(Vector2 origin)
@@ -276,6 +291,11 @@ namespace LokumJam.Game.Editor
                     break;
                 case Tool.Recolor:
                     if (hit.IsCell) Change("Boya", d => LevelEditing.RecolorAt(d, hit.Cell, _color));
+                    break;
+                case Tool.KeyLock:
+                    // Bloğa tıklamak onu anahtar lokum yapar; kapıya tıklamak kilitler. İkinci tıklama geri alır.
+                    if (hit.IsCell) Change("Anahtar", d => LevelEditing.ToggleKeyAt(d, hit.Cell));
+                    else if (hit.IsGate) Change("Kilit", d => LevelEditing.ToggleLockAt(d, hit.Side, hit.Index));
                     break;
                 case Tool.Erase:
                     Erase(hit);

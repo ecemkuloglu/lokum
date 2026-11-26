@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "id": "012",
+    "name": "Kapalıçarşı 2",
+    "hint": "Kilitli kapının önündeki lokumu kenara çek, anahtara yol aç.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "green", "x": 0, "y": 2, "shape": ["XX"], "key": true },
+        { "id": 2, "color": "pink", "x": 2, "y": 2, "shape": ["XX", "XX"] }
+    ],
+    "gates": [
+        { "side": "top", "start": 2, "length": 2, "color": "pink", "locked": true },
+        { "side": "right", "start": 2, "length": 1, "color": "green" }
+    ]
+}

@@ -1,0 +1,24 @@
+{
+    "version": 1,
+    "id": "017",
+    "name": "Kapalıçarşı 7",
+    "hint": "İki anahtar var; ikisi de çıkmadan kilit açılmaz.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "yellow", "x": 1, "y": 0, "shape": ["XX", "XX"] },
+        { "id": 2, "color": "green", "x": 1, "y": 4, "shape": ["XX", "XX"] },
+        { "id": 3, "color": "pink", "x": 4, "y": 0, "shape": ["X.", "X.", "XX"] },
+        { "id": 4, "color": "orange", "x": 0, "y": 0, "shape": ["X.", "X.", "XX"], "key": true },
+        { "id": 5, "color": "red", "x": 0, "y": 3, "shape": ["XX"], "key": true }
+    ],
+    "gates": [
+        { "side": "bottom", "start": 4, "length": 2, "color": "yellow" },
+        { "side": "right", "start": 4, "length": 2, "color": "green", "locked": true },
+        { "side": "left", "start": 0, "length": 3, "color": "pink" },
+        { "side": "right", "start": 0, "length": 3, "color": "orange" },
+        { "side": "bottom", "start": 0, "length": 2, "color": "red" }
+    ]
+}

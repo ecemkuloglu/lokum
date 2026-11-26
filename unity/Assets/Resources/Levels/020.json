@@ -1,0 +1,27 @@
+{
+    "version": 1,
+    "id": "020",
+    "name": "Kapalıçarşı 10",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [
+        { "x": 3, "y": 4 }
+    ],
+    "blocks": [
+        { "id": 1, "color": "orange", "x": 4, "y": 2, "shape": ["X", "X"] },
+        { "id": 2, "color": "purple", "x": 2, "y": 1, "shape": ["X", "X", "X"] },
+        { "id": 3, "color": "yellow", "x": 0, "y": 4, "shape": ["XXX", ".X."], "key": true },
+        { "id": 4, "color": "red", "x": 2, "y": 0, "shape": ["XX"] },
+        { "id": 5, "color": "green", "x": 0, "y": 3, "shape": ["XX"] },
+        { "id": 6, "color": "pink", "x": 2, "y": 5, "shape": ["XXX"] }
+    ],
+    "gates": [
+        { "side": "bottom", "start": 3, "length": 2, "color": "orange", "locked": true },
+        { "side": "bottom", "start": 2, "length": 1, "color": "purple" },
+        { "side": "top", "start": 3, "length": 3, "color": "yellow" },
+        { "side": "left", "start": 0, "length": 2, "color": "red", "locked": true },
+        { "side": "right", "start": 2, "length": 2, "color": "green" },
+        { "side": "left", "start": 5, "length": 1, "color": "pink" }
+    ]
+}

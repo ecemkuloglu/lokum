@@ -54,7 +54,7 @@ namespace LokumJam.LevelLab
 
         static void Stats(string folder)
         {
-            Console.WriteLine($"{"Bölüm",-6} {"Ad",-14} {"Tahta",-6} {"Blok",4} {"Duvar",5} {"Sınır",5} {"Çözüm",6} {"Durum",9} {"Hemen",5} {"Etki",4}  Uyarılar");
+            Console.WriteLine($"{"Bölüm",-6} {"Ad",-14} {"Tahta",-6} {"Blok",4} {"Duvar",5} {"Sınır",5} {"Çözüm",6} {"Durum",9} {"Hemen",5} {"Etki",4} {"Kilit",5}  Uyarılar");
             foreach (var file in Directory.GetFiles(folder, "*.json").OrderBy(f => f, StringComparer.Ordinal))
             {
                 var data = Load(file);
@@ -62,16 +62,18 @@ namespace LokumJam.LevelLab
                 var a = LevelAnalyzer.Analyze(level);
                 var notes = LevelEditing.Check(data).Warnings.ToList();
                 if (a.UselessWalls.Count > 0) notes.Add("işe yaramayan duvar: " + string.Join(" ", a.UselessWalls));
+                if (a.LockCost >= 0 && !a.LocksMatter) notes.Add("kilit süs: ne çözümü uzatıyor ne bir çıkışı engelliyor");
+                else if (a.LockCost == 0) notes.Add($"kilit yalnızca sırayı belirliyor ({a.LockedImmediateExits} çıkışı engelliyor)");
                 if (!a.Solve.IsOptimal && a.Solve.Status == SolveStatus.Solved) notes.Add("çözüm en kısa olmayabilir");
 
                 string solution = a.Solve.Status == SolveStatus.Solved ? a.Solve.MinMoves.ToString() : a.Solve.Status.ToString();
                 Console.WriteLine($"{data.id,-6} {data.name,-14} {data.width + "x" + data.height,-6} {data.blocks.Count,4} {data.walls.Count,5} " +
-                                  $"{(data.moveLimit == 0 ? "-" : data.moveLimit.ToString()),5} {solution,6} {a.Solve.StatesExplored,9:N0} {a.ImmediateExits,5} {a.Interference,4}  {string.Join("; ", notes)}");
+                                  $"{(data.moveLimit == 0 ? "-" : data.moveLimit.ToString()),5} {solution,6} {a.Solve.StatesExplored,9:N0} {a.ImmediateExits,5} {a.Interference,4} {(a.LockCost < 0 ? "-" : a.LockCost.ToString()),5}  {string.Join("; ", notes)}");
             }
         }
 
         /// <summary>
-        /// generate out=klasör n=2000 interference=0 blocks=5 walls=0 colors=5 min=6 max=12 immediate=1 seed=1 top=8 size=6
+        /// generate out=klasör n=2000 interference=0 keys=0 locks=0 lockcost=0 blocks=5 walls=0 colors=5 min=6 max=12 immediate=1 seed=1 top=8 size=6
         /// </summary>
         static void Generate(string[] args)
         {
@@ -85,8 +87,10 @@ namespace LokumJam.LevelLab
             {
                 Width = size, Height = size,
                 Blocks = Get("blocks", 5), Walls = Get("walls", 0), Colors = Get("colors", 5),
+                Keys = Get("keys", 0), Locks = Get("locks", 0),
             };
             if (opt.TryGetValue("shapes", out var shapes)) generator.ShapePool = shapes.Split(',');
+            int minLockCost = Get("lockcost", 0);
             int minInterference = Get("interference", 0), min = Get("min", 6), max = Get("max", 12), maxImmediate = Get("immediate", 1), top = Get("top", 8);
 
             var found = new System.Collections.Generic.List<(LevelData Data, LevelAnalysis Analysis)>();
@@ -100,6 +104,7 @@ namespace LokumJam.LevelLab
                 if (quick.Status != SolveStatus.Solved || !quick.IsOptimal || quick.MinMoves < min || quick.MinMoves > max) continue;
                 var analysis = LevelAnalyzer.Analyze(level, 40_000);
                 if (analysis.ImmediateExits > maxImmediate || analysis.UselessWalls.Count > 0 || analysis.Interference < minInterference) continue;
+                if (minLockCost > 0 && analysis.LockCost < minLockCost) continue;
                 found.Add((data, analysis));
             }
 
@@ -152,6 +157,7 @@ namespace LokumJam.LevelLab
 
             var timer = Stopwatch.StartNew();
             var a = LevelAnalyzer.Analyze(level);
+            if (a.LockCost >= 0) Console.WriteLine($"Kilit maliyeti: {a.LockCost} hamle");
             Console.WriteLine($"{a.Solve.Status}, {a.Solve.MinMoves} hamle, {a.Solve.StatesExplored:N0} durum, {timer.ElapsedMilliseconds} ms, başta çıkabilen {a.ImmediateExits} blok, etkileşim {a.Interference}");
             if (a.UselessWalls.Count > 0) Console.WriteLine("İşe yaramayan duvarlar: " + string.Join(" ", a.UselessWalls));
 
@@ -197,6 +203,10 @@ namespace LokumJam.LevelLab
                 for (int x = 0; x < w + 2; x++) sb.Append(grid[x, y]).Append(' ');
                 sb.AppendLine();
             }
+            var keys = level.Blocks.Where(p => p.Block.IsKey).Select(p => $"{Letter(p.Block.Color)}{p.Block.Id}@{p.Position}").ToList();
+            var locks = level.Gates.Where(g => g.Locked).Select(g => $"{g.Side} {g.Start}..{g.End} {g.Color}").ToList();
+            if (keys.Count > 0) sb.AppendLine("  Anahtar: " + string.Join(", ", keys));
+            if (locks.Count > 0) sb.AppendLine("  Kilitli: " + string.Join(", ", locks));
             return sb.ToString();
         }
 

@@ -51,7 +51,10 @@ namespace LokumJam.Game
 
         public Board Board { get; private set; }
 
-        public LokumTheme Theme => _theme != null ? _theme : LokumTheme.Eminonu;
+        /// <summary>Etkin tema: sahnede atanmışsa o, değilse bölümün semtine göre (Eminönü, Kapalıçarşı…).</summary>
+        public LokumTheme Theme => _theme != null ? _theme : _districtTheme != null ? _districtTheme : LokumTheme.Eminonu;
+
+        LokumTheme _districtTheme;
 
         public Hud Hud => _hud;
 
@@ -131,6 +134,8 @@ namespace LokumJam.Game
                 var data = LevelLibrary.Parse(json);
                 _levelName = string.IsNullOrEmpty(data.name) ? data.id : data.name;
                 _levelHint = data.hint ?? "";
+                SplitTitle(_levelName, out string district, out _);
+                _districtTheme = LokumTheme.ForDistrict(district);
                 LoadLevel(LevelConverter.ToLevel(data));
             }
             catch (LevelFormatException e)
@@ -161,6 +166,7 @@ namespace LokumJam.Game
             _audio.ResetCombo();
 
             Board = new Board(_level);
+            _background.sprite = LokumArt.Background(Theme);
             _boardView.Build(Board, Theme, animateIn: true);
             SplitTitle(_levelName, out string district, out string number);
             _hud.SetTitle(district, number, _isTestLevel);
@@ -219,6 +225,12 @@ namespace LokumJam.Game
                         var gatePosition = _boardView.PulseGate(side, min, max);
                         SugarBurst.Spawn(_boardView.transform, gatePosition, BoardView.ToLocalVector(move.Direction), color, 22);
                         _audio.Exit();
+                        // Son anahtar çıktıysa kilitler açılır.
+                        if (block.IsKey && Board != null && Board.LocksOpen && _boardView.HasLocks)
+                        {
+                            _boardView.UnlockAll(at => SugarBurst.Spawn(_boardView.transform, at, Vector3.up, new Color(1f, 0.85f, 0.4f), 18, speed: 2.5f, spread: 120f));
+                            _audio.Unlock();
+                        }
                     },
                     onDone: () => _exiting--);
             }

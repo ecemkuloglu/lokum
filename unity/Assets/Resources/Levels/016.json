@@ -1,0 +1,23 @@
+{
+    "version": 1,
+    "id": "016",
+    "name": "Kapalıçarşı 6",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "green", "x": 3, "y": 3, "shape": ["XXX", ".X."] },
+        { "id": 2, "color": "pink", "x": 1, "y": 4, "shape": ["XXX", ".X."] },
+        { "id": 3, "color": "orange", "x": 1, "y": 1, "shape": ["XX"] },
+        { "id": 4, "color": "yellow", "x": 1, "y": 5, "shape": ["X"] },
+        { "id": 5, "color": "red", "x": 3, "y": 0, "shape": ["XXX"], "key": true }
+    ],
+    "gates": [
+        { "side": "top", "start": 3, "length": 3, "color": "green", "locked": true },
+        { "side": "left", "start": 0, "length": 3, "color": "pink" },
+        { "side": "top", "start": 1, "length": 2, "color": "orange" },
+        { "side": "right", "start": 4, "length": 2, "color": "yellow" },
+        { "side": "bottom", "start": 3, "length": 3, "color": "red" }
+    ]
+}

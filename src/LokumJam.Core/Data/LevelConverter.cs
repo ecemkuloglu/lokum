@@ -57,6 +57,7 @@ namespace LokumJam.Core.Data
                     x = p.Position.X,
                     y = p.Position.Y,
                     shape = p.Block.Shape.ToRows().ToList(),
+                    key = p.Block.IsKey,
                 }).ToList(),
                 gates = level.Gates.Select(g => new GateData
                 {
@@ -64,6 +65,7 @@ namespace LokumJam.Core.Data
                     start = g.Start,
                     length = g.Length,
                     color = ColorName(g.Color),
+                    locked = g.Locked,
                 }).ToList(),
             };
         }
@@ -105,7 +107,9 @@ namespace LokumJam.Core.Data
             // Shape.Parse boş kenarları kırpar; dosyadaki konum kırpılmış şekle göre kaydırılır.
             var firstFilled = FirstFilledCorner(data.shape);
             var position = new Cell(data.x + firstFilled.X, data.y + firstFilled.Y);
-            return new BlockPlacement(new Block(data.id, ParseColor(data.color), shape), position);
+            var color = ParseColor(data.color);
+            var block = data.key ? new KeyBlock(data.id, color, shape) : new Block(data.id, color, shape);
+            return new BlockPlacement(block, position);
         }
 
         static Cell FirstFilledCorner(List<string> rows)
@@ -121,6 +125,6 @@ namespace LokumJam.Core.Data
             return new Cell(minX, minY);
         }
 
-        static Gate ToGate(GateData data) => new Gate(ParseSide(data.side), data.start, data.length, ParseColor(data.color));
+        static Gate ToGate(GateData data) => new Gate(ParseSide(data.side), data.start, data.length, ParseColor(data.color), data.locked);
     }
 }

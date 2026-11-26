@@ -12,7 +12,7 @@ namespace LokumJam.Game
         const int SampleRate = 44100;
 
         AudioSource _source;
-        AudioClip _pick, _land, _bump, _exit, _win, _tap;
+        AudioClip _pick, _land, _bump, _exit, _win, _tap, _unlock;
         int _combo;
         float _lastExitTime = -10f;
 
@@ -28,6 +28,11 @@ namespace LokumJam.Game
             _bump = Synth("bump", 0.14f, t => (Tone(t, 140f - 300f * t, 0.07f) + Noise(t, 0.02f) * 0.35f) * 0.6f);
             _exit = Synth("exit", 0.22f, t => (Tone(t, 520f + 1400f * t, 0.09f) + Tone(t, 1040f + 2800f * t, 0.05f) * 0.3f) * 0.45f);
             _win = Synth("win", 0.9f, Arpeggio);
+            // Kilit: iki metalik tık ve kısa bir parıltı.
+            _unlock = Synth("unlock", 0.4f, t =>
+                (Tone(t, 2400f, 0.012f) + Noise(t, 0.006f) * 0.4f) * 0.5f +
+                (t > 0.07f ? (Tone(t - 0.07f, 1800f, 0.015f) + Noise(t - 0.07f, 0.008f) * 0.4f) * 0.5f : 0f) +
+                (t > 0.12f ? Tone(t - 0.12f, 1568f, 0.12f) * 0.25f + Tone(t - 0.12f, 2093f, 0.1f) * 0.15f : 0f));
         }
 
         public void Pick() => Play(_pick, 1f);
@@ -45,6 +50,8 @@ namespace LokumJam.Game
         }
 
         public void Win() => Play(_win, 1f);
+
+        public void Unlock() => Play(_unlock, 1f);
 
         public void ResetCombo() => _combo = 0;
 

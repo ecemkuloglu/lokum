@@ -59,6 +59,9 @@ namespace LokumJam.Core.Data
 
         /// <summary>Şekil, satır satır: 'X' dolu, '.' boş. Örnek L: ["X.", "XX"].</summary>
         public List<string> shape = new List<string>();
+
+        /// <summary>Kapalıçarşı: anahtar lokum. Bütün anahtarlar çıkınca kilitli kapılar açılır.</summary>
+        public bool key;
     }
 
     [Serializable]
@@ -71,5 +74,8 @@ namespace LokumJam.Core.Data
         public int start;
         public int length = 1;
         public string color = "";
+
+        /// <summary>Kapalıçarşı: kilitli kapı; bütün anahtar lokumlar çıkınca açılır.</summary>
+        public bool locked;
     }
 }

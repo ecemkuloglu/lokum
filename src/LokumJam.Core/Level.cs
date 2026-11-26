@@ -50,6 +50,9 @@ namespace LokumJam.Core
             foreach (var gate in Gates)
                 ValidateGate(gate);
             ValidateGateOverlaps();
+
+            if (Gates.Any(g => g.Locked) && !Blocks.Any(b => b.Block.IsKey))
+                throw new ArgumentException("Kilitli kapı var ama onu açacak anahtar lokum yok.");
         }
 
         public bool IsInside(Cell cell) => cell.X >= 0 && cell.Y >= 0 && cell.X < Width && cell.Y < Height;

@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "id": "018",
+    "name": "Kapalıçarşı 8",
+    "hint": "Kilimler de duvar gibidir, üstünden geçilmez.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [
+        { "x": 0, "y": 3 }
+    ],
+    "blocks": [
+        { "id": 1, "color": "red", "x": 4, "y": 1, "shape": ["X"] },
+        { "id": 2, "color": "green", "x": 3, "y": 2, "shape": ["XX", "XX"] },
+        { "id": 3, "color": "pink", "x": 5, "y": 2, "shape": ["X", "X", "X"] },
+        { "id": 4, "color": "yellow", "x": 1, "y": 2, "shape": ["XX", "XX"], "key": true },
+        { "id": 5, "color": "orange", "x": 1, "y": 5, "shape": ["XXX"] }
+    ],
+    "gates": [
+        { "side": "right", "start": 4, "length": 1, "color": "red" },
+        { "side": "left", "start": 1, "length": 3, "color": "green" },
+        { "side": "top", "start": 5, "length": 1, "color": "pink", "locked": true },
+        { "side": "right", "start": 2, "length": 2, "color": "yellow" },
+        { "side": "bottom", "start": 1, "length": 3, "color": "orange" }
+    ]
+}

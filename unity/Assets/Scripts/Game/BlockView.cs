@@ -31,6 +31,7 @@ namespace LokumJam.Game
         Transform _body;       // ölçek / esneme
         SpriteRenderer _sprite;
         SpriteRenderer _shadow;
+        SpriteRenderer _emblem; // anahtar lokumun altın anahtarı (yoksa null)
         Coroutine _move;
         Coroutine _pose;
         float _lift;           // 0 = yerde, 1 = parmakta
@@ -65,15 +66,53 @@ namespace LokumJam.Game
             _sprite.sprite = LokumArt.Block(block.Shape, theme.ColorOf(block.Color));
             _sprite.sortingOrder = SortingOrder;
 
+            if (block.IsKey)
+            {
+                _emblem = new GameObject("Key").AddComponent<SpriteRenderer>();
+                _emblem.transform.SetParent(_sprite.transform, false);
+                var cell = CenterCell(block.Shape);
+                _emblem.transform.localPosition = new Vector3(cell.X, -cell.Y, 0f);
+                _emblem.sprite = LokumArt.KeyEmblem();
+                _emblem.transform.localScale = Vector3.one * 1.45f;
+            }
+            SetOrder(SortingOrder);
+
             ApplyLift();
+        }
+
+        /// <summary>Şeklin merkezine en yakın dolu hücre (amblem buraya konur).</summary>
+        static Cell CenterCell(Shape shape)
+        {
+            float cx = (shape.Width - 1) / 2f, cy = (shape.Height - 1) / 2f;
+            Cell best = shape.Cells[0];
+            float bestDistance = float.MaxValue;
+            foreach (var c in shape.Cells)
+            {
+                float d = (c.X - cx) * (c.X - cx) + (c.Y - cy) * (c.Y - cy);
+                if (d < bestDistance) { bestDistance = d; best = c; }
+            }
+            return best;
+        }
+
+        void SetOrder(int order)
+        {
+            _sprite.sortingOrder = order;
+            _shadow.sortingOrder = order - 1;
+            if (_emblem != null) _emblem.sortingOrder = order + 1;
+        }
+
+        void SetMask(SpriteMaskInteraction interaction)
+        {
+            _sprite.maskInteraction = interaction;
+            _shadow.maskInteraction = interaction;
+            if (_emblem != null) _emblem.maskInteraction = interaction;
         }
 
         // --- Sürükleme ---
 
         public void SetDragging(bool dragging)
         {
-            _sprite.sortingOrder = dragging ? DraggingSortingOrder : SortingOrder;
-            _shadow.sortingOrder = _sprite.sortingOrder - 1;
+            SetOrder(dragging ? DraggingSortingOrder : SortingOrder);
             if (_pose != null) StopCoroutine(_pose);
             if (Application.isPlaying && isActiveAndEnabled) _pose = StartCoroutine(LiftTo(dragging ? 1f : 0f, dragging ? 0.08f : 0.12f));
             else { _lift = dragging ? 1f : 0f; ApplyLift(); }
@@ -156,10 +195,8 @@ namespace LokumJam.Game
         {
             IsAnimating = true;
             // Kapının altından geçsin ve tahta maskesinin dışında kaybolsun.
-            _sprite.sortingOrder = BoardView.ExitingBlockOrder;
-            _shadow.sortingOrder = BoardView.ExitingBlockOrder - 1;
-            _sprite.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-            _shadow.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            SetOrder(BoardView.ExitingBlockOrder);
+            SetMask(SpriteMaskInteraction.VisibleInsideMask);
 
             var start = transform.localPosition;
             for (float t = 0f; t < slideDuration; t += Time.deltaTime)

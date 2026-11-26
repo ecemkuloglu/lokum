@@ -16,6 +16,8 @@ namespace LokumJam.LevelLab
         public int Blocks = 5;
         public int Walls;
         public int Colors = 5;
+        /// <summary>Anahtar lokum sayısı ve kilitli kapı sayısı (Kapalıçarşı).</summary>
+        public int Keys, Locks;
         public string[] ShapePool = { "X", "XX", "X/X", "XXX", "X/X/X", "XX/XX", "X./X./XX", "XXX/.X." };
 
         readonly Random _random;
@@ -57,6 +59,17 @@ namespace LokumJam.LevelLab
                     placed = LevelEditing.SetGate(data, side, start, start + length - 1, color);
                 }
                 if (!placed) return null;
+            }
+
+            // Anahtarlar ve kilitler: anahtar renklerinin kapıları açık kalır, kilit başka renklere vurulur.
+            if (Keys > 0 || Locks > 0)
+            {
+                var keyBlocks = data.blocks.OrderBy(_ => _random.Next()).Take(Keys).ToList();
+                foreach (var b in keyBlocks) b.key = true;
+                var keyColors = new HashSet<string>(keyBlocks.Select(b => b.color));
+                var lockable = data.gates.Where(g => !keyColors.Contains(g.color)).OrderBy(_ => _random.Next()).Take(Locks).ToList();
+                if (lockable.Count < Locks || keyBlocks.Count < Keys) return null;
+                foreach (var g in lockable) g.locked = true;
             }
             return data;
         }

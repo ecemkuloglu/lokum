@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "id": "011",
+    "name": "Kapalıçarşı 1",
+    "hint": "Anahtarlı lokum çıkınca kilitli kapı açılır.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "pink", "x": 2, "y": 2, "shape": ["XX", "XX"] },
+        { "id": 2, "color": "green", "x": 2, "y": 5, "shape": ["X"], "key": true }
+    ],
+    "gates": [
+        { "side": "top", "start": 2, "length": 2, "color": "pink", "locked": true },
+        { "side": "left", "start": 5, "length": 1, "color": "green" }
+    ]
+}

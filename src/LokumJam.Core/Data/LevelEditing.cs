@@ -123,6 +123,24 @@ namespace LokumJam.Core.Data
             return true;
         }
 
+        /// <summary>Hücredeki bloğu anahtar lokum yapar ya da anahtarını alır.</summary>
+        public static bool ToggleKeyAt(LevelData data, Cell cell)
+        {
+            var block = BlockAt(data, cell);
+            if (block == null) return false;
+            block.key = !block.key;
+            return true;
+        }
+
+        /// <summary>Kenardaki kapıyı kilitler ya da kilidini kaldırır.</summary>
+        public static bool ToggleLockAt(LevelData data, Side side, int index)
+        {
+            var gate = GateAt(data, side, index);
+            if (gate == null) return false;
+            gate.locked = !gate.locked;
+            return true;
+        }
+
         public static bool RemoveGateAt(LevelData data, Side side, int index)
         {
             var gate = GateAt(data, side, index);
@@ -185,6 +203,13 @@ namespace LokumJam.Core.Data
                 if (!fits)
                     report.Warnings.Add($"Blok {block.id} ({block.color}) aynı renkteki hiçbir kapıdan geçemeyecek kadar geniş.");
             }
+
+            // Anahtar lokum kilitli kapıdan çıkamaz (kilitler ancak bütün anahtarlar çıkınca açılır).
+            foreach (var block in data.blocks.Where(b => b.key))
+                if (!data.gates.Any(g => g.color == block.color && !g.locked))
+                    report.Warnings.Add($"Anahtar lokum {block.id} ({block.color}): kendi renginde kilitsiz kapı yok; hiç çıkamaz.");
+            if (data.blocks.Any(b => b.key) && !data.gates.Any(g => g.locked))
+                report.Warnings.Add("Anahtar lokum var ama kilitli kapı yok.");
 
             return report;
         }

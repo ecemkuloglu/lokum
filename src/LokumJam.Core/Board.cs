@@ -27,6 +27,13 @@ namespace LokumJam.Core
         readonly int[,] _grid;
         readonly Dictionary<int, Block> _blocks;
         readonly Dictionary<int, Cell> _positions;
+        int _keysLeft; // tahtada kalan anahtar lokum sayısı
+
+        /// <summary>Kilitli kapılar açık mı? Tahtada anahtar lokum kalmayınca açılır.</summary>
+        public bool LocksOpen => _keysLeft == 0;
+
+        /// <summary>Tahtada kalan anahtar lokum sayısı.</summary>
+        public int KeysLeft => _keysLeft;
 
         public Board(Level level)
         {
@@ -46,6 +53,7 @@ namespace LokumJam.Core
                 _blocks.Add(placement.Block.Id, placement.Block);
                 _positions.Add(placement.Block.Id, placement.Position);
                 Stamp(placement.Block, placement.Position, placement.Block.Id);
+                if (placement.Block.IsKey) _keysLeft++;
             }
 
             UpdateStatus();
@@ -59,6 +67,7 @@ namespace LokumJam.Core
             _grid = (int[,])other._grid.Clone();
             _blocks = new Dictionary<int, Block>(other._blocks);
             _positions = new Dictionary<int, Cell>(other._positions);
+            _keysLeft = other._keysLeft;
         }
 
         /// <summary>Bağımsız bir kopya. Çözücü ve geri alma için.</summary>
@@ -150,6 +159,7 @@ namespace LokumJam.Core
             {
                 _blocks.Remove(move.BlockId);
                 _positions.Remove(move.BlockId);
+                if (block.IsKey) _keysLeft--;
             }
             else
             {
@@ -178,7 +188,7 @@ namespace LokumJam.Core
 
         /// <summary>
         /// Blok <paramref name="position"/>'da duruyorken <paramref name="direction"/> yönündeki kenara
-        /// yaslıysa ve o kenarda bloğun tüm genişliğini kapsayan, bloğun geçebileceği bir kapı varsa onu döner.
+        /// yaslıysa ve o kenarda bloğun tüm genişliğini kapsayan, bloğun geçebileceği açık bir kapı varsa onu döner.
         /// </summary>
         Gate FindExitGate(Block block, Cell position, Direction direction)
         {
@@ -201,7 +211,7 @@ namespace LokumJam.Core
             var side = direction.ToSide();
 
             foreach (var gate in Level.Gates)
-                if (gate.Side == side && gate.Covers(min, max) && block.CanExitThrough(gate))
+                if (gate.Side == side && gate.Covers(min, max) && block.CanExitThrough(gate) && (!gate.Locked || LocksOpen))
                     return gate;
             return null;
         }

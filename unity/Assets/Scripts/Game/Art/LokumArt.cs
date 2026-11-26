@@ -211,6 +211,81 @@ namespace LokumJam.Game
             return Segment(p, new Vector2(0f, 0.05f), new Vector2(0.085f, -0.035f));
         }
 
+        // ---------------------------------------------------------------- Kapalıçarşı: anahtar ve kilit
+
+        static readonly Color GoldLight = new Color(1f, 0.9f, 0.55f);
+        static readonly Color GoldDark = new Color(0.72f, 0.48f, 0.12f);
+        static readonly Color Ink = new Color(0.32f, 0.18f, 0.05f);
+
+        /// <summary>Anahtar lokumun üstündeki altın anahtar (0,6 birim kare; çapraz duran eski usul anahtar).</summary>
+        public static Sprite KeyEmblem() => Cached("fx:key", () =>
+        {
+            const int S = 128;
+            var pixels = Render(S, S, S, (x, y) =>
+            {
+                var p = Rotate(new Vector2(x, y), Mathf.PI / 4f) * 1.65f; // çapraz dursun
+                // Halka (baş), sap ve iki diş.
+                float bow = Mathf.Abs(new Vector2(p.x + 0.36f, p.y).magnitude - 0.17f) - 0.065f;
+                float shaft = RoundedBox(p.x - 0.13f, p.y, 0.32f, 0.045f, 0.04f);
+                float tooth1 = RoundedBox(p.x - 0.36f, p.y - 0.1f, 0.045f, 0.09f, 0.02f);
+                float tooth2 = RoundedBox(p.x - 0.2f, p.y - 0.08f, 0.04f, 0.07f, 0.02f);
+                float d = Mathf.Min(Mathf.Min(bow, shaft), Mathf.Min(tooth1, tooth2)) / 1.65f;
+                var key = Metal(d, y, S);
+                // Arkada koyu yarı saydam madalyon: sarı/turuncu lokumda da anahtar seçilsin.
+                float medallion = new Vector2(x, y).magnitude - 0.44f;
+                var back = new Color(0.25f, 0.1f, 0.04f, 0.38f * Mathf.Clamp01(0.5f - medallion * S));
+                float a = key.a + back.a * (1f - key.a);
+                if (a <= 0f) return Clear;
+                var c = (key * key.a + back * back.a * (1f - key.a)) / a;
+                c.a = a;
+                return c;
+            });
+            return MakeSprite(pixels, S, S, S / 0.6f, new Vector2(0.5f, 0.5f), "KeyEmblem");
+        });
+
+        /// <summary>Kilitli kapının üstündeki asma kilit (0,5 birim). Halka ayrı sprite: açılırken o kalkar.</summary>
+        public static Sprite PadlockBody() => Cached("fx:padlock-body", () =>
+        {
+            const int S = 128;
+            var pixels = Render(S, S, S, (x, y) =>
+            {
+                float body = RoundedBox(x, y + 0.08f, 0.3f, 0.22f, 0.07f);
+                float hole = Mathf.Min(new Vector2(x, y + 0.04f).magnitude - 0.055f, RoundedBox(x, y + 0.15f, 0.022f, 0.07f, 0.02f));
+                var c = Metal(body, y, S);
+                if (body < 0f) c = Color.Lerp(c, Ink, (1f - Step(-0.008f, 0.008f, hole)) * 0.9f);
+                return c;
+            });
+            return MakeSprite(pixels, S, S, S / 0.5f, new Vector2(0.5f, 0.5f), "PadlockBody");
+        });
+
+        public static Sprite PadlockShackle() => Cached("fx:padlock-shackle", () =>
+        {
+            const int S = 128;
+            var pixels = Render(S, S, S, (x, y) =>
+            {
+                // Üstte yarım halka, iki bacağı gövdeye iner.
+                float arc = y > 0.1f ? Mathf.Abs(new Vector2(x, y - 0.1f).magnitude - 0.17f) - 0.045f : 10f;
+                float legs = Mathf.Min(RoundedBox(x - 0.17f, y + 0.02f, 0.045f, 0.13f, 0.02f), RoundedBox(x + 0.17f, y + 0.02f, 0.045f, 0.13f, 0.02f));
+                float d = Mathf.Min(arc, legs);
+                var c = Color.Lerp(new Color(0.85f, 0.85f, 0.88f), new Color(0.5f, 0.5f, 0.56f), Mathf.Clamp01(0.5f - y));
+                c = Color.Lerp(Ink, c, Mathf.Clamp01(-d * S / 3f)); // kenarda koyu çizgi
+                c.a = Mathf.Clamp01(0.5f - d * S);
+                return c;
+            });
+            return MakeSprite(pixels, S, S, S / 0.5f, new Vector2(0.5f, 0.5f), "PadlockShackle");
+        });
+
+        /// <summary>Altın yüzey: kenarda koyu çizgi, üstten aydınlık, sol üstte parlama.</summary>
+        static Color Metal(float d, float y, int ppu)
+        {
+            if (d > 2f / ppu) return Clear;
+            var c = Color.Lerp(GoldDark, GoldLight, Mathf.Clamp01(0.55f + y * 1.6f));
+            float rim = Mathf.Clamp01(-d * ppu / 3f); // kenardan 3 piksel içeri: koyu çizgi
+            c = Color.Lerp(Ink, c, rim);
+            c.a = Mathf.Clamp01(0.5f - d * ppu);
+            return c;
+        }
+
         // ---------------------------------------------------------------- Tahta
 
         /// <summary>Tepsi: tahtanın altındaki metal kenarlık. Boyut, tahtadan her yönde <paramref name="rim"/> büyüktür.</summary>
@@ -261,7 +336,40 @@ namespace LokumJam.Game
         });
 
         /// <summary>Duvar: Eminönü'nde İznik çinisi; kabarık, parlak, dört yapraklı motifli.</summary>
-        public static Sprite WallTile(LokumTheme theme) => Cached($"wall:{ColorKey(theme.WallBase)}:{ColorKey(theme.WallMotif)}:{ColorKey(theme.WallAccent)}", () =>
+        public static Sprite WallTile(LokumTheme theme) => theme.Wall == LokumTheme.WallStyle.Kilim ? KilimTile(theme) : IznikTile(theme);
+
+        /// <summary>Kapalıçarşı duvarı: kalın dokuma kilim; basamaklı baklava, çivit göbek, saçaklı kenar hissi.</summary>
+        static Sprite KilimTile(LokumTheme theme) => Cached($"kilim:{ColorKey(theme.WallBase)}:{ColorKey(theme.WallMotif)}:{ColorKey(theme.WallAccent)}", () =>
+        {
+            const int P = 128;
+            var pixels = Render(P, P, P, (x, y) =>
+            {
+                float d = RoundedBox(x, y, 0.46f, 0.46f, 0.06f);
+                if (d > 0.01f) return Clear;
+                // Basamaklı baklava: |x|+|y| mesafesini basamaklara böl.
+                float step = 0.055f;
+                float qx = Mathf.Floor(Mathf.Abs(x) / step) * step, qy = Mathf.Floor(Mathf.Abs(y) / step) * step;
+                float diamond = qx + qy;
+                var c = theme.WallBase;
+                if (diamond < 0.36f) c = theme.WallMotif;
+                if (diamond < 0.26f) c = theme.WallBase;
+                if (diamond < 0.15f) c = theme.WallAccent;
+                if (diamond < 0.05f) c = theme.WallMotif;
+                // Kenar bordürü: ince açık çizgi ve küçük dişler.
+                float border = Mathf.Abs(RoundedBox(x, y, 0.4f, 0.4f, 0.02f));
+                if (border < 0.012f) c = theme.WallMotif;
+                // Dokuma dokusu: ince yatay/dikey iplik çizgileri.
+                float weave = (Mathf.Sin(x * P * 1.6f) * Mathf.Sin(y * P * 1.6f)) * 0.04f;
+                c *= 0.96f + weave;
+                // Kalın halı: kenarda yumuşak gölge.
+                c *= Mathf.Lerp(0.72f, 1f, Mathf.Clamp01(-d / 0.06f));
+                c.a = Mathf.Clamp01(0.5f - d * P);
+                return c;
+            });
+            return MakeSprite(pixels, P, P, P, new Vector2(0.5f, 0.5f), "KilimTile");
+        });
+
+        static Sprite IznikTile(LokumTheme theme) => Cached($"wall:{ColorKey(theme.WallBase)}:{ColorKey(theme.WallMotif)}:{ColorKey(theme.WallAccent)}", () =>
         {
             const int P = 128;
             var pixels = Render(P, P, P, (x, y) =>

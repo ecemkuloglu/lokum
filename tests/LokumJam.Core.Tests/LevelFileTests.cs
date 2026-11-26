@@ -51,6 +51,32 @@ namespace LokumJam.Core.Tests
             Assert.That(analysis.UselessWalls, Is.Empty, $"{file}: bu duvarlar en kısa çözümü değiştirmiyor.");
         }
 
+        [TestCaseSource(nameof(LevelFiles))]
+        public void LevelFile_LocksMatter(string file)
+        {
+            var analysis = LevelAnalyzer.Analyze(LevelConverter.ToLevel(Load(file)));
+
+            if (analysis.LockCost >= 0)
+                Assert.That(analysis.LocksMatter, Is.True, $"{file}: kilit ne çözümü uzatıyor ne de bir çıkışı engelliyor; süs olarak kalmış.");
+        }
+
+        /// <summary>Kapalıçarşı (11–20): her bölümde kilit ve anahtar var, zorluk geriye düşmüyor, 20. bölüm zirve.</summary>
+        [Test]
+        public void Kapalicarsi_FollowsDifficultyCurve()
+        {
+            var levels = Enumerable.Range(11, 10).Select(n => $"{n:D3}.json").Where(f => File.Exists(Path.Combine(LevelJson.LevelsFolder(), f))).ToList();
+            Assume.That(levels, Has.Count.EqualTo(10), "Kapalıçarşı'nın 10 bölümü henüz tamamlanmadı.");
+
+            var data = levels.Select(Load).ToList();
+            var moves = data.Select(d => Solver.Solve(LevelConverter.ToLevel(d)).MinMoves).ToList();
+            TestContext.WriteLine("En kısa çözümler: " + string.Join(", ", moves));
+
+            Assert.That(data.Select(d => d.moveLimit), Has.All.EqualTo(0), "İlk 20 bölümde hamle sınırı olmamalı.");
+            Assert.That(data.All(d => d.blocks.Any(b => b.key) && d.gates.Any(g => g.locked)), Is.True, "Her Kapalıçarşı bölümü kilit/anahtar kullanır.");
+            Assert.That(moves, Is.Ordered, "Zorluk semt içinde geriye düşmemeli.");
+            Assert.That(moves[9], Is.GreaterThan(moves[8]), "20. bölüm semtin zirvesi.");
+        }
+
         /// <summary>Tasarım dokümanı §6–7: ilk 20 bölümde hamle sınırı yok; semtin 10. bölümü zirve; duvarlar semtin sonlarında.</summary>
         [Test]
         public void Eminonu_FollowsDifficultyCurve()

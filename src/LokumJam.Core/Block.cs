@@ -20,10 +20,24 @@ namespace LokumJam.Core
             Shape = shape ?? throw new ArgumentNullException(nameof(shape));
         }
 
-        /// <summary>Bu blok, verilen kapıdan çıkabilecek renkte mi? Genişlik ve hizayı <see cref="Board"/> kontrol eder.</summary>
+        /// <summary>Bu blok, verilen kapıdan çıkabilecek renkte mi? Genişlik, hiza ve kilidi <see cref="Board"/> kontrol eder.</summary>
         public virtual bool CanExitThrough(Gate gate) => gate.Color == Color;
 
-        public override string ToString() => $"Block#{Id} {Color} {Shape}";
+        /// <summary>Anahtar lokum mu? Tahtadaki bütün anahtar lokumlar çıkınca kilitli kapılar açılır.</summary>
+        public virtual bool IsKey => false;
+
+        public override string ToString() => $"Block#{Id} {Color} {Shape}{(IsKey ? " (anahtar)" : "")}";
+    }
+
+    /// <summary>
+    /// Kapalıçarşı: içinde anahtar olan lokum. Kendi renginde açık bir kapıdan çıkar; bütün anahtarlar
+    /// çıkınca bölümdeki kilitli kapılar açılır (bkz. <see cref="Board.LocksOpen"/>).
+    /// </summary>
+    public sealed class KeyBlock : Block
+    {
+        public KeyBlock(int id, BlockColor color, Shape shape) : base(id, color, shape) { }
+
+        public override bool IsKey => true;
     }
 
     /// <summary>Bir bloğun bölümdeki başlangıç konumu (şeklin (0,0) hücresinin tahtadaki yeri).</summary>

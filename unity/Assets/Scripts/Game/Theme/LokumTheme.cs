@@ -23,7 +23,11 @@ namespace LokumJam.Game
         public Color TileLight = new Color32(0xF6, 0xEC, 0xDA, 0xFF);
         public Color TileDark = new Color32(0xEC, 0xDE, 0xC6, 0xFF);
 
-        [Header("Duvar (çini)")]
+        public enum WallStyle { Iznik, Kilim }
+
+        [Header("Duvar")]
+        [Tooltip("İznik: dört yapraklı çini (Eminönü). Kilim: basamaklı baklava deseni (Kapalıçarşı).")]
+        public WallStyle Wall = WallStyle.Iznik;
         public Color WallBase = new Color32(0x1D, 0x4F, 0x9A, 0xFF);
         public Color WallMotif = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
         public Color WallAccent = new Color32(0xD2, 0x3B, 0x3B, 0xFF);
@@ -57,7 +61,44 @@ namespace LokumJam.Game
             }
         }
 
-        static LokumTheme _eminonu;
+        static LokumTheme _eminonu, _kapalicarsi;
+
+        /// <summary>Semt adına göre tema ("Eminönü 3" → Eminönü). Bilinmeyen semtte Eminönü.</summary>
+        public static LokumTheme ForDistrict(string district)
+        {
+            switch ((district ?? "").Trim().ToLowerInvariant())
+            {
+                case "kapalıçarşı":
+                case "kapalicarsi":
+                    return Kapalicarsi;
+                default:
+                    return Eminonu;
+            }
+        }
+
+        /// <summary>Kapalıçarşı: kubbe altındaki bordo-altın çarşı, pirinç tepsi, kilim duvarlar.</summary>
+        public static LokumTheme Kapalicarsi
+        {
+            get
+            {
+                if (_kapalicarsi != null) return _kapalicarsi;
+                var t = CreateInstance<LokumTheme>();
+                t.name = "Kapalıçarşı (varsayılan)";
+                t.hideFlags = HideFlags.DontSave;
+                t.BackgroundTop = new Color32(0x6B, 0x22, 0x2C, 0xFF);
+                t.BackgroundBottom = new Color32(0x3A, 0x12, 0x1C, 0xFF);
+                t.PatternStrength = 0.05f;
+                t.Tray = new Color32(0xC9, 0x9A, 0x3E, 0xFF);   // pirinç
+                t.TileLight = new Color32(0xF8, 0xEE, 0xDC, 0xFF);
+                t.TileDark = new Color32(0xEF, 0xE0, 0xC4, 0xFF);
+                t.Wall = WallStyle.Kilim;
+                t.WallBase = new Color32(0xA8, 0x2A, 0x2E, 0xFF);  // kök boya kırmızısı
+                t.WallMotif = new Color32(0xF2, 0xE3, 0xC4, 0xFF);
+                t.WallAccent = new Color32(0x24, 0x3B, 0x6B, 0xFF); // çivit
+                t.UiAccent = new Color32(0xC8, 0x47, 0x4F, 0xFF);
+                return _kapalicarsi = t;
+            }
+        }
 
         /// <summary>Varsayılan tema: Eminönü — Haliç'in akşam mavisi, bakır tepsi, İznik çinisi.</summary>
         public static LokumTheme Eminonu

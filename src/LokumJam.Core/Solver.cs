@@ -139,7 +139,7 @@ namespace LokumJam.Core
         {
             foreach (var gate in level.Gates)
             {
-                if (!block.CanExitThrough(gate)) continue;
+                if (!Usable(block, gate)) continue;
                 bool horizontalEdge = gate.Side == Side.Top || gate.Side == Side.Bottom;
                 int min = horizontalEdge ? position.X : position.Y;
                 int max = min + (horizontalEdge ? block.Shape.Width : block.Shape.Height) - 1;
@@ -153,12 +153,18 @@ namespace LokumJam.Core
         {
             foreach (var gate in level.Gates)
             {
-                if (!block.CanExitThrough(gate)) continue;
+                if (!Usable(block, gate)) continue;
                 bool horizontalEdge = gate.Side == Side.Top || gate.Side == Side.Bottom;
                 if (gate.Length >= (horizontalEdge ? block.Shape.Width : block.Shape.Height)) return true;
             }
             return false;
         }
+
+        /// <summary>
+        /// Blok bu kapıyı hiç kullanabilir mi? Kilitler ancak bütün anahtarlar çıkınca açıldığı için anahtar lokum
+        /// kilitli kapıdan asla çıkamaz; diğer bloklar için kilitli kapı ileride açılacağından (iyimser tahmin) sayılır.
+        /// </summary>
+        static bool Usable(Block block, Gate gate) => block.CanExitThrough(gate) && !(gate.Locked && block.IsKey);
 
         /// <summary>
         /// Önerilen hamle sınırı: en kısa çözüm + tampon. Tampon, çözümün yaklaşık dörtte biri, en az 2 hamle.

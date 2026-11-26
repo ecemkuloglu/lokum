@@ -369,13 +369,113 @@ namespace LokumJam.Game.Editor
 
         // --- Denetim ---
 
+        // Son çözümün sonucu ve hangi bölüm hâli için hesaplandığı. Bölüm değişince geçersiz olur.
+        SolveResult _solve;
+        string _solvedJson;
+        double _solveSeconds;
+        bool _showSolution;
+
         void DrawReport()
         {
             var report = LevelEditing.Check(Data);
             foreach (var error in report.Errors) EditorGUILayout.HelpBox(error, MessageType.Error);
             foreach (var warning in report.Warnings) EditorGUILayout.HelpBox(warning, MessageType.Warning);
-            if (report.IsValid && report.Warnings.Count == 0)
-                EditorGUILayout.HelpBox("Bölüm geçerli. (Çözülebilirlik denetimi 4. adımda çözücüyle gelecek.)", MessageType.Info);
+            if (!report.IsValid) return;
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Çöz", GUILayout.Width(80))) Solve();
+                GUILayout.Label("En kısa çözümü bulur ve bölümün çözülebilir olduğunu doğrular.", EditorStyles.miniLabel);
+            }
+
+            if (_solve == null) return;
+            if (_solvedJson != LevelLibrary.ToJson(Data))
+            {
+                EditorGUILayout.HelpBox("Bölüm son çözümden sonra değişti. Yeniden çöz.", MessageType.None);
+                return;
+            }
+
+            string stats = $"{_solve.StatesExplored:N0} durum, {_solveSeconds:0.00} sn";
+            switch (_solve.Status)
+            {
+                case SolveStatus.Unsolvable:
+                    EditorGUILayout.HelpBox($"Bu bölüm çözülemez. ({stats})", MessageType.Error);
+                    return;
+                case SolveStatus.LimitReached:
+                    EditorGUILayout.HelpBox($"Arama sınırına ulaşıldı; çözülebilir olup olmadığı bilinmiyor. Bölüm fazla açık olabilir. ({stats})", MessageType.Warning);
+                    return;
+            }
+
+            int min = _solve.MinMoves;
+            int suggested = Solver.SuggestMoveLimit(min);
+            EditorGUILayout.HelpBox(_solve.IsOptimal
+                ? $"Çözülebilir: en az {min} hamle. ({stats})"
+                : $"Çözülebilir: {min} hamlelik bir çözüm bulundu, ama en kısası olduğu kanıtlanamadı (bölüm çok açık). ({stats})",
+                _solve.IsOptimal ? MessageType.Info : MessageType.Warning);
+
+            if (Data.moveLimit > 0 && Data.moveLimit < min)
+                EditorGUILayout.HelpBox($"Hamle sınırı ({Data.moveLimit}) en kısa çözümden ({min}) küçük; bölüm kaybedilmeden bitirilemez.", MessageType.Error);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label($"Önerilen hamle sınırı: {suggested}", GUILayout.Width(180));
+                if (GUILayout.Button("Uygula", GUILayout.Width(70)))
+                    Change("Hamle sınırı", d => { d.moveLimit = suggested; return true; });
+                if (GUILayout.Button("Sınırsız", GUILayout.Width(70)))
+                    Change("Hamle sınırı", d => { d.moveLimit = 0; return true; });
+            }
+
+            _showSolution = EditorGUILayout.Foldout(_showSolution, "Çözüm adımları", true);
+            if (_showSolution)
+            {
+                EditorGUI.indentLevel++;
+                for (int i = 0; i < _solve.Solution.Count; i++)
+                    EditorGUILayout.LabelField($"{i + 1}.", Describe(_solve.Solution[i]));
+                EditorGUI.indentLevel--;
+            }
+        }
+
+        void Solve()
+        {
+            Level level;
+            try
+            {
+                level = LevelConverter.ToLevel(Data);
+            }
+            catch (LevelFormatException)
+            {
+                return; // hatalar zaten raporda gösteriliyor
+            }
+
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            EditorUtility.DisplayProgressBar("Çözücü", "En kısa çözüm aranıyor…", 0.5f);
+            try
+            {
+                _solve = Solver.Solve(level);
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+            _solveSeconds = timer.Elapsed.TotalSeconds;
+            _solvedJson = LevelLibrary.ToJson(Data);
+        }
+
+        string Describe(Move move)
+        {
+            var block = Data.blocks.FirstOrDefault(b => b.id == move.BlockId);
+            string color = block != null ? block.color : "?";
+            string direction;
+            switch (move.Direction)
+            {
+                case Direction.Up: direction = "yukarı"; break;
+                case Direction.Down: direction = "aşağı"; break;
+                case Direction.Left: direction = "sola"; break;
+                default: direction = "sağa"; break;
+            }
+            return move.Steps == 0
+                ? $"Blok {move.BlockId} ({color}) {direction} kapıya it"
+                : $"Blok {move.BlockId} ({color}) {direction} {move.Steps} kare";
         }
 
         // --- Dosya işlemleri ---
@@ -415,6 +515,7 @@ namespace LokumJam.Game.Editor
             _savedJson = string.IsNullOrEmpty(path) ? "" : LevelLibrary.ToJson(data);
             _paint.Clear();
             _gateSide = null;
+            _solve = null;
             GUI.FocusControl(null);
             Repaint();
         }

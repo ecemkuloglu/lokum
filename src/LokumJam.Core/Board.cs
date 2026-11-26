@@ -69,6 +69,8 @@ namespace LokumJam.Core
         /// <summary>Tahtada kalan bloklar.</summary>
         public IEnumerable<Block> Blocks => _blocks.Values;
 
+        public int BlockCount => _blocks.Count;
+
         public bool Contains(int blockId) => _blocks.ContainsKey(blockId);
 
         public Cell PositionOf(int blockId)

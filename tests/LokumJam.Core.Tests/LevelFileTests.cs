@@ -30,6 +30,19 @@ namespace LokumJam.Core.Tests
             Assert.That(data.id, Is.EqualTo(Path.GetFileNameWithoutExtension(file)));
         }
 
+        [TestCaseSource(nameof(LevelFiles))]
+        public void LevelFile_IsSolvableWithinMoveLimit(string file)
+        {
+            var level = LevelConverter.ToLevel(Load(file));
+
+            var result = Solver.Solve(level);
+
+            Assert.That(result.Status, Is.EqualTo(SolveStatus.Solved), $"{file}: çözüm bulunamadı ({result.StatesExplored} durum denendi).");
+            if (level.MoveLimit.HasValue)
+                Assert.That(result.MinMoves, Is.LessThanOrEqualTo(level.MoveLimit.Value),
+                    $"{file}: en kısa çözüm {result.MinMoves} hamle, sınır {level.MoveLimit.Value}.");
+        }
+
         [Test]
         public void Level001_KnownSolution_WinsInNineMoves()
         {

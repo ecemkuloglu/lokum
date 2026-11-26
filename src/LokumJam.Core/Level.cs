@@ -49,6 +49,7 @@ namespace LokumJam.Core
             Gates = (gates ?? throw new ArgumentNullException(nameof(gates))).ToList().AsReadOnly();
             foreach (var gate in Gates)
                 ValidateGate(gate);
+            ValidateGateOverlaps();
         }
 
         public bool IsInside(Cell cell) => cell.X >= 0 && cell.Y >= 0 && cell.X < Width && cell.Y < Height;
@@ -85,6 +86,18 @@ namespace LokumJam.Core
                 throw new ArgumentException($"{gate}: kapı uzunluğu en az 1 olmalı.");
             if (gate.Start < 0 || gate.End >= edgeLength)
                 throw new ArgumentException($"{gate}: kapı kenarın dışına taşıyor (kenar uzunluğu {edgeLength}).");
+        }
+
+        void ValidateGateOverlaps()
+        {
+            for (int i = 0; i < Gates.Count; i++)
+                for (int j = i + 1; j < Gates.Count; j++)
+                {
+                    var a = Gates[i];
+                    var b = Gates[j];
+                    if (a.Side == b.Side && a.Start <= b.End && b.Start <= a.End)
+                        throw new ArgumentException($"{a} ve {b} aynı kenarda üst üste biniyor.");
+                }
         }
     }
 }

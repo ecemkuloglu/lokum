@@ -1,15 +1,20 @@
+using System.Collections.Generic;
 using System.Linq;
 using LokumJam.Core;
+using LokumJam.Core.Data;
 using UnityEngine;
 
 namespace LokumJam.Game
 {
     /// <summary>
-    /// Tek bölümlük oyun: bölümü yükler, sürüklemeyi hamleye çevirir, görseli günceller, HUD çizer.
+    /// Oyun akışı: bölümü yükler, sürüklemeyi hamleye çevirir, görseli günceller, HUD çizer.
     /// Oyun kuralları <see cref="Board"/>'da; burada yalnızca giriş ve görsel var.
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
+        /// <summary>Bölüm editörünün "Oyna" düğmesi test edilecek bölümün JSON'unu bu anahtarla bırakır.</summary>
+        public const string TestLevelKey = "LokumJam.TestLevelJson";
+
         const float DragStartThreshold = 0.15f; // hücre cinsinden; eksen bu mesafeden sonra kilitlenir
         const float SlideDuration = 0.14f;
         const float ExitDuration = 0.22f;
@@ -18,6 +23,13 @@ namespace LokumJam.Game
 
         Level _level;
         BoardView _boardView;
+
+        // Bölüm listesi
+        List<TextAsset> _levelAssets = new List<TextAsset>();
+        int _levelIndex = -1;
+        string _levelName = "";
+        string _loadError;
+        bool _isTestLevel;
 
         // Sürükleme durumu
         BlockView _dragged;
@@ -38,17 +50,62 @@ namespace LokumJam.Game
 
         void Start()
         {
-            if (Board == null) LoadLevel(SampleLevels.Tutorial());
+            if (Board != null) return;
+
+#if UNITY_EDITOR
+            string testJson = UnityEditor.SessionState.GetString(TestLevelKey, "");
+            if (!string.IsNullOrEmpty(testJson))
+            {
+                UnityEditor.SessionState.EraseString(TestLevelKey);
+                _isTestLevel = true;
+                LoadJson(testJson);
+                return;
+            }
+#endif
+            _levelAssets = LevelLibrary.LoadAssets();
+            if (_levelAssets.Count == 0)
+            {
+                _loadError = $"{LevelLibrary.AssetsFolder} klasöründe hiç bölüm yok.";
+                return;
+            }
+            LoadLevelAt(0);
+        }
+
+        public bool HasNextLevel => !_isTestLevel && _levelIndex + 1 < _levelAssets.Count;
+
+        public void LoadLevelAt(int index)
+        {
+            _levelIndex = index;
+            LoadJson(_levelAssets[index].text);
+        }
+
+        void LoadJson(string json)
+        {
+            try
+            {
+                var data = LevelLibrary.Parse(json);
+                _levelName = string.IsNullOrEmpty(data.name) ? data.id : data.name;
+                LoadLevel(LevelConverter.ToLevel(data));
+            }
+            catch (LevelFormatException e)
+            {
+                _loadError = e.Message;
+                Board = null;
+                _boardView.Clear();
+                Debug.LogError($"[LokumJam] Bölüm yüklenemedi: {e.Message}");
+            }
         }
 
         public void LoadLevel(Level level)
         {
+            _loadError = null;
             _level = level;
             Restart();
         }
 
         public void Restart()
         {
+            if (_level == null) return;
             CancelDrag();
             Board = new Board(_level);
             _boardView.Build(Board);
@@ -173,25 +230,42 @@ namespace LokumJam.Game
 
         void OnGUI()
         {
-            if (Board == null) return;
             float scale = Screen.height / 900f;
-            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(36 * scale), alignment = TextAnchor.MiddleCenter };
+            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(36 * scale), alignment = TextAnchor.MiddleCenter, wordWrap = true };
             label.normal.textColor = Color.white;
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28 * scale) };
+
+            if (_loadError != null)
+            {
+                GUI.Label(new Rect(40 * scale, 0, Screen.width - 80 * scale, Screen.height), "Bölüm yüklenemedi:\n" + _loadError, label);
+                return;
+            }
+            if (Board == null) return;
+
+            string title = _isTestLevel ? $"TEST · {_levelName}" : _levelName;
+            GUI.Label(new Rect(0, 15 * scale, Screen.width, 50 * scale), title, label);
 
             string moves = Board.Level.MoveLimit.HasValue
                 ? $"Hamle: {Board.MovesUsed} / {Board.Level.MoveLimit.Value}"
                 : $"Hamle: {Board.MovesUsed}";
-            GUI.Label(new Rect(0, 20 * scale, Screen.width, 60 * scale), moves, label);
+            var small = new GUIStyle(label) { fontSize = Mathf.RoundToInt(28 * scale) };
+            GUI.Label(new Rect(0, 65 * scale, Screen.width, 40 * scale), moves, small);
 
-            var buttonRect = new Rect(Screen.width / 2f - 140 * scale, Screen.height - 110 * scale, 280 * scale, 70 * scale);
-            if (GUI.Button(buttonRect, "Yeniden Başla", button)) Restart();
+            float buttonWidth = 280 * scale, buttonHeight = 70 * scale;
+            var restartRect = new Rect(Screen.width / 2f - buttonWidth / 2f, Screen.height - 110 * scale, buttonWidth, buttonHeight);
+            if (GUI.Button(restartRect, "Yeniden Başla", button)) Restart();
 
             if (Board.Status != GameStatus.Playing && !IsAnimating)
             {
                 string text = Board.Status == GameStatus.Won ? "Tebrikler! Bölüm tamamlandı" : "Hamlen bitti";
                 var big = new GUIStyle(label) { fontSize = Mathf.RoundToInt(52 * scale), fontStyle = FontStyle.Bold };
                 GUI.Label(new Rect(0, Screen.height / 2f - 60 * scale, Screen.width, 120 * scale), text, big);
+
+                if (Board.Status == GameStatus.Won && HasNextLevel)
+                {
+                    var nextRect = new Rect(restartRect.x, restartRect.y - buttonHeight - 20 * scale, buttonWidth, buttonHeight);
+                    if (GUI.Button(nextRect, "Sonraki Bölüm", button)) LoadLevelAt(_levelIndex + 1);
+                }
             }
         }
     }

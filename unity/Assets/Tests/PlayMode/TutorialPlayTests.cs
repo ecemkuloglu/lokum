@@ -89,5 +89,37 @@ namespace LokumJam.Game.Tests.PlayMode
             Assert.That(game.Board.PositionOf(4), Is.EqualTo(new Cell(1, 0)));
             Assert.That(Object.FindObjectsByType<BlockView>(), Has.Length.EqualTo(4));
         }
+
+        [UnityTest]
+        public IEnumerator FirstLevel_HasNextLevelOnlyIfMoreFilesExist()
+        {
+            var game = Spawn();
+            yield return null;
+
+            Assert.That(game.HasNextLevel, Is.EqualTo(LevelLibrary.LoadAssets().Count > 1));
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator EditorTestLevel_IsLoadedInsteadOfFirstLevel_AndConsumedOnce()
+        {
+            // Bölüm editörünün "Oyna" düğmesinin yaptığı gibi test bölümünü bırak.
+            var data = new LokumJam.Core.Data.LevelData { id = "test", width = 3, height = 1 };
+            data.blocks.Add(new LokumJam.Core.Data.BlockData { id = 7, color = "purple", x = 0, y = 0, shape = { "X" } });
+            data.gates.Add(new LokumJam.Core.Data.GateData { side = "right", start = 0, length = 1, color = "purple" });
+            UnityEditor.SessionState.SetString(GameController.TestLevelKey, LevelLibrary.ToJson(data));
+
+            var game = Spawn();
+            yield return null;
+
+            Assert.That(game.Board.Width, Is.EqualTo(3));
+            Assert.That(game.Board.Contains(7), Is.True);
+            Assert.That(game.HasNextLevel, Is.False, "Test bölümünden sonraki bölüme geçilmemeli.");
+            Assert.That(UnityEditor.SessionState.GetString(GameController.TestLevelKey, ""), Is.Empty);
+
+            Assert.That(game.ApplyMove(new Move(7, Direction.Right, 2)), Is.EqualTo(MoveOutcome.Exited));
+            Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Won));
+        }
+#endif
     }
 }

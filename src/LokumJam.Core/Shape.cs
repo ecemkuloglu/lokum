@@ -43,7 +43,8 @@ namespace LokumJam.Core
             return new Shape(cells);
         }
 
-        public override string ToString()
+        /// <summary><see cref="Parse"/>'ın tersi: her satır bir string, 'X' dolu, '.' boş.</summary>
+        public string[] ToRows()
         {
             var rows = new string[Height];
             for (int y = 0; y < Height; y++)
@@ -53,8 +54,10 @@ namespace LokumJam.Core
                     chars[x] = Cells.Contains(new Cell(x, y)) ? 'X' : '.';
                 rows[y] = new string(chars);
             }
-            return string.Join("/", rows);
+            return rows;
         }
+
+        public override string ToString() => string.Join("/", ToRows());
     }
 
     /// <summary>Sık kullanılan şekiller.</summary>

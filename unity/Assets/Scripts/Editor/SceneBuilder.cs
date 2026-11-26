@@ -23,6 +23,7 @@ namespace LokumJam.Game.Editor
 
             var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var camera = cameraGo.AddComponent<Camera>();
+            cameraGo.AddComponent<AudioListener>();
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = LokumTheme.Eminonu.BackgroundBottom;

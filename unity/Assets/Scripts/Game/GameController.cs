@@ -23,6 +23,8 @@ namespace LokumJam.Game
         [SerializeField] Camera _camera;
         [Tooltip("Boş bırakılırsa varsayılan Eminönü teması kullanılır.")]
         [SerializeField] LokumTheme _theme;
+        [Tooltip("Her tıklamada giriş durumunu Console'a yazar (sürükleme sorunlarını teşhis için).")]
+        [SerializeField] bool _logInput;
 
         Level _level;
         BoardView _boardView;
@@ -77,6 +79,9 @@ namespace LokumJam.Game
             _boardView = new GameObject("Board").AddComponent<BoardView>();
             _boardView.transform.SetParent(transform, false);
 
+            // Sahnede ses dinleyicisi yoksa ses çalınmaz ve Unity her karede uyarı basar.
+            if (FindAnyObjectByType<AudioListener>() == null && _camera != null)
+                _camera.gameObject.AddComponent<AudioListener>();
             _audio = gameObject.AddComponent<GameAudio>();
 
             _hud = Hud.Create(transform, _camera, Theme);
@@ -274,12 +279,37 @@ namespace LokumJam.Game
 
         void Update()
         {
+            if (_logInput && Input.GetMouseButtonDown(0)) LogPointerDown();
+
             CheckResult();
             if (Board == null || Board.Status != GameStatus.Playing) return;
 
             if (Input.GetMouseButtonDown(0) && !Hud.IsPointerOverUi()) BeginDrag(PointerWorld());
             else if (_dragged != null && Input.GetMouseButton(0)) UpdateDrag(PointerWorld());
             else if (_dragged != null && Input.GetMouseButtonUp(0)) EndDrag(PointerWorld());
+        }
+
+        /// <summary>
+        /// Tıklama anındaki giriş durumunu kaydeder: arayüz tıklamayı yuttu mu, oyun durumu, tıklanan hücre ve blok,
+        /// blok animasyonda mı. "Bloklar sürüklenmiyor" gibi aralıklı sorunları teşhis etmek için.
+        /// </summary>
+        void LogPointerDown()
+        {
+            string over = "yok";
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (events != null)
+            {
+                var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                events.RaycastAll(new UnityEngine.EventSystems.PointerEventData(events) { position = Input.mousePosition }, hits);
+                if (hits.Count > 0) over = string.Join(", ", hits.Select(h => h.gameObject.name));
+            }
+            var world = Board != null ? PointerWorld() : Vector3.zero;
+            var cell = Board != null ? _boardView.WorldToCell(world) : default;
+            var block = Board?.BlockAt(cell);
+            var view = block != null ? _boardView.ViewOf(block.Id) : null;
+            Debug.Log($"[LokumJam] Tıklama: bölüm={_levelName} durum={Board?.Status} arayüzÜstünde={Hud.IsPointerOverUi()} " +
+                      $"arayüz=[{over}] hücre={cell} blok={block?.Id} görsel={view != null} animasyonda={view?.IsAnimating} " +
+                      $"sürüklenen={_dragged?.BlockId} çıkan={_exiting} sonuçKartı={_hud.IsResultVisible} fps={1f / Mathf.Max(Time.unscaledDeltaTime, 1e-4f):0}");
         }
 
         Vector3 PointerWorld()

@@ -117,6 +117,17 @@ namespace LokumJam.Game.Tests.PlayMode
             Assert.That(game.Board.MovesUsed, Is.EqualTo(0));
         }
 
+        [UnityTest]
+        public IEnumerator Game_AddsAudioListenerWhenSceneHasNone()
+        {
+            yield return null; // önceki testlerin nesneleri yok edilsin
+            Assert.That(Object.FindObjectsByType<AudioListener>(), Is.Empty, "Test kamerasında dinleyici olmamalı.");
+            Spawn();
+            yield return null;
+
+            Assert.That(Object.FindObjectsByType<AudioListener>(), Has.Length.EqualTo(1));
+        }
+
         static IEnumerator WaitUntil(System.Func<bool> condition, float timeout)
         {
             for (float t = 0f; t < timeout && !condition(); t += Time.deltaTime)

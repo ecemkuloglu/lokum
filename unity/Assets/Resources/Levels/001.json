@@ -5,19 +5,11 @@
     "width": 6,
     "height": 6,
     "moveLimit": 0,
-    "walls": [
-        { "x": 1, "y": 5 }
-    ],
+    "walls": [],
     "blocks": [
-        { "id": 1, "color": "pink", "x": 0, "y": 2, "shape": ["XX", "XX"] },
-        { "id": 2, "color": "green", "x": 3, "y": 0, "shape": ["X", "X"] },
-        { "id": 3, "color": "yellow", "x": 2, "y": 4, "shape": ["XXX"] },
-        { "id": 4, "color": "orange", "x": 1, "y": 0, "shape": ["X"] }
+        { "id": 1, "color": "pink", "x": 2, "y": 2, "shape": ["XX", "XX"] }
     ],
     "gates": [
-        { "side": "top", "start": 0, "length": 2, "color": "pink" },
-        { "side": "right", "start": 2, "length": 2, "color": "green" },
-        { "side": "bottom", "start": 3, "length": 3, "color": "yellow" },
-        { "side": "left", "start": 4, "length": 1, "color": "orange" }
+        { "side": "top", "start": 2, "length": 2, "color": "pink" }
     ]
 }

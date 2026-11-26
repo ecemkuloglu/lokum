@@ -79,7 +79,8 @@ namespace LokumJam.Game
             LoadJson(_levelAssets[index].text);
         }
 
-        void LoadJson(string json)
+        /// <summary>Bölümü JSON metninden yükler. Testler ve editörün "Oyna" düğmesi kullanır.</summary>
+        public void LoadJson(string json)
         {
             try
             {

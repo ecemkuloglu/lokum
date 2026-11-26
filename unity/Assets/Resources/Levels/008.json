@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "id": "008",
+    "name": "Eminönü 8",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [
+        { "x": 5, "y": 1 }
+    ],
+    "blocks": [
+        { "id": 1, "color": "pink", "x": 3, "y": 4, "shape": ["XX"] },
+        { "id": 2, "color": "orange", "x": 1, "y": 5, "shape": ["XXX"] },
+        { "id": 3, "color": "yellow", "x": 0, "y": 0, "shape": ["XXX", ".X."] },
+        { "id": 4, "color": "red", "x": 2, "y": 2, "shape": ["XXX"] },
+        { "id": 5, "color": "green", "x": 0, "y": 3, "shape": ["X", "X"] }
+    ],
+    "gates": [
+        { "side": "bottom", "start": 3, "length": 2, "color": "pink" },
+        { "side": "top", "start": 1, "length": 3, "color": "orange" },
+        { "side": "bottom", "start": 0, "length": 3, "color": "yellow" },
+        { "side": "right", "start": 0, "length": 2, "color": "red" },
+        { "side": "left", "start": 4, "length": 2, "color": "green" }
+    ]
+}

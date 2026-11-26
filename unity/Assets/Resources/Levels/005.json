@@ -1,0 +1,21 @@
+{
+    "version": 1,
+    "id": "005",
+    "name": "Eminönü 5",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "green", "x": 2, "y": 1, "shape": ["XXX"] },
+        { "id": 2, "color": "yellow", "x": 1, "y": 1, "shape": ["X", "X", "X"] },
+        { "id": 3, "color": "orange", "x": 4, "y": 4, "shape": ["X"] },
+        { "id": 4, "color": "pink", "x": 2, "y": 5, "shape": ["XXX"] }
+    ],
+    "gates": [
+        { "side": "right", "start": 5, "length": 1, "color": "green" },
+        { "side": "bottom", "start": 0, "length": 1, "color": "yellow" },
+        { "side": "bottom", "start": 3, "length": 2, "color": "orange" },
+        { "side": "top", "start": 1, "length": 4, "color": "pink" }
+    ]
+}

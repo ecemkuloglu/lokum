@@ -1,0 +1,17 @@
+{
+    "version": 1,
+    "id": "002",
+    "name": "Eminönü 2",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "pink", "x": 0, "y": 2, "shape": ["XX", "XX"] },
+        { "id": 2, "color": "green", "x": 4, "y": 5, "shape": ["X"] }
+    ],
+    "gates": [
+        { "side": "top", "start": 2, "length": 2, "color": "pink" },
+        { "side": "right", "start": 5, "length": 1, "color": "green" }
+    ]
+}

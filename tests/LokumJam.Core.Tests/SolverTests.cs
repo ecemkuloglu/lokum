@@ -1,4 +1,3 @@
-using System.IO;
 using System.Linq;
 using LokumJam.Core.Data;
 using NUnit.Framework;
@@ -186,11 +185,11 @@ namespace LokumJam.Core.Tests
         }
 
         [Test]
-        public void Level001_ShortestSolutionIsEightMoves()
+        public void ClassicLevel_ShortestSolutionIsEightMoves()
         {
             // Elle bulunan çözüm 9 hamleydi; çözücü turuncunun sarı çıktıktan sonra
             // doğrudan (2,4)'e inip soldan çıkabildiğini buldu: 8 hamle.
-            var data = LevelJson.Read(File.ReadAllText(Path.Combine(LevelJson.LevelsFolder(), "001.json")));
+            var data = LevelJson.Read(TestLevels.ClassicJson);
             var level = LevelConverter.ToLevel(data);
 
             var result = Solver.Solve(level);

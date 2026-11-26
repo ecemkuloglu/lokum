@@ -6,7 +6,7 @@ using UnityEngine.TestTools;
 
 namespace LokumJam.Game.Tests.PlayMode
 {
-    public class TutorialPlayTests
+    public class GamePlayTests
     {
         GameObject _root;
 
@@ -14,6 +14,44 @@ namespace LokumJam.Game.Tests.PlayMode
         public void TearDown()
         {
             if (_root != null) Object.Destroy(_root);
+        }
+
+        /// <summary>
+        /// Testler oyundaki bölüm dosyalarına değil bu sabit bölüme dayanır; bölümler yeniden tasarlanınca bozulmasınlar.
+        /// </summary>
+        const string ClassicJson = @"{
+    ""version"": 1,
+    ""id"": ""classic"",
+    ""name"": ""Klasik"",
+    ""width"": 6,
+    ""height"": 6,
+    ""moveLimit"": 0,
+    ""walls"": [
+        { ""x"": 1, ""y"": 5 }
+    ],
+    ""blocks"": [
+        { ""id"": 1, ""color"": ""pink"", ""x"": 0, ""y"": 2, ""shape"": [""XX"", ""XX""] },
+        { ""id"": 2, ""color"": ""green"", ""x"": 3, ""y"": 0, ""shape"": [""X"", ""X""] },
+        { ""id"": 3, ""color"": ""yellow"", ""x"": 2, ""y"": 4, ""shape"": [""XXX""] },
+        { ""id"": 4, ""color"": ""orange"", ""x"": 1, ""y"": 0, ""shape"": [""X""] }
+    ],
+    ""gates"": [
+        { ""side"": ""top"", ""start"": 0, ""length"": 2, ""color"": ""pink"" },
+        { ""side"": ""right"", ""start"": 2, ""length"": 2, ""color"": ""green"" },
+        { ""side"": ""bottom"", ""start"": 3, ""length"": 3, ""color"": ""yellow"" },
+        { ""side"": ""left"", ""start"": 4, ""length"": 1, ""color"": ""orange"" }
+    ]
+}
+";
+
+        /// <summary>Oyunu kurar, Start() ilk bölümü yükledikten sonra sabit test bölümüne geçer.</summary>
+        IEnumerator SpawnWithClassicLevel(System.Action<GameController> ready)
+        {
+            var game = Spawn();
+            yield return null;
+            game.LoadJson(ClassicJson);
+            yield return null; // ilk bölümün blokları yok edilsin (Destroy kare sonunda çalışır)
+            ready(game);
         }
 
         GameController Spawn()
@@ -26,10 +64,10 @@ namespace LokumJam.Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Tutorial_PlayedThroughController_IsWonAndAllBlocksDisappear()
+        public IEnumerator ClassicLevel_PlayedThroughController_IsWonAndAllBlocksDisappear()
         {
-            var game = Spawn();
-            yield return null; // Start() bölümü yükler
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
 
             Assert.That(game.Board, Is.Not.Null);
             Assert.That(Object.FindObjectsByType<BlockView>(), Has.Length.EqualTo(4));
@@ -62,8 +100,8 @@ namespace LokumJam.Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator BlockView_EndsAtBoardPositionAfterMove()
         {
-            var game = Spawn();
-            yield return null;
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
 
             game.ApplyMove(new Move(4, Direction.Right, 1)); // turuncu (1,0) → (2,0)
             yield return new WaitForSeconds(0.3f);
@@ -77,8 +115,8 @@ namespace LokumJam.Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Restart_RestoresInitialState()
         {
-            var game = Spawn();
-            yield return null;
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
 
             game.ApplyMove(new Move(4, Direction.Right, 1));
             yield return new WaitForSeconds(0.3f);

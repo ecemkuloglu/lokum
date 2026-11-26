@@ -11,6 +11,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{5DF1B673
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LokumJam.Core.Tests", "tests\LokumJam.Core.Tests\LokumJam.Core.Tests.csproj", "{3F30B801-D85B-4584-AF94-9C17662BF52D}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{4CDDA81B-5442-4BC2-B044-5217972B09E3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LokumJam.LevelLab", "tools\LokumJam.LevelLab\LokumJam.LevelLab.csproj", "{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,9 +32,14 @@ Global
 		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3F30B801-D85B-4584-AF94-9C17662BF52D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A613672C-2BD2-41ED-A281-49E6441FE4B0} = {D44CA19A-63E7-4BEF-A43A-61F0A54FB1C7}
 		{3F30B801-D85B-4584-AF94-9C17662BF52D} = {5DF1B673-CA9F-4D2D-9377-C3CFEB8697AC}
+		{94B15DE3-BDE9-4FBA-B4C2-67303CA33B16} = {4CDDA81B-5442-4BC2-B044-5217972B09E3}
 	EndGlobalSection
 EndGlobal

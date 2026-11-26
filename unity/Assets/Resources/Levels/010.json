@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "id": "010",
+    "name": "Eminönü 10",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 0,
+    "walls": [
+        { "x": 2, "y": 0 },
+        { "x": 2, "y": 4 },
+        { "x": 2, "y": 3 }
+    ],
+    "blocks": [
+        { "id": 1, "color": "orange", "x": 4, "y": 4, "shape": ["XX", "XX"] },
+        { "id": 2, "color": "yellow", "x": 1, "y": 3, "shape": ["X", "X"] },
+        { "id": 3, "color": "green", "x": 1, "y": 0, "shape": ["X", "X"] },
+        { "id": 4, "color": "pink", "x": 3, "y": 0, "shape": ["XXX"] },
+        { "id": 5, "color": "red", "x": 1, "y": 2, "shape": ["XX"] },
+        { "id": 6, "color": "purple", "x": 4, "y": 1, "shape": ["X", "X"] }
+    ],
+    "gates": [
+        { "side": "top", "start": 4, "length": 2, "color": "orange" },
+        { "side": "top", "start": 1, "length": 2, "color": "yellow" },
+        { "side": "bottom", "start": 1, "length": 1, "color": "green" },
+        { "side": "bottom", "start": 3, "length": 3, "color": "pink" },
+        { "side": "left", "start": 1, "length": 1, "color": "red" },
+        { "side": "left", "start": 2, "length": 3, "color": "purple" }
+    ]
+}

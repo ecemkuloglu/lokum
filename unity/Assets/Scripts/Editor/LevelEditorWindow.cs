@@ -371,6 +371,7 @@ namespace LokumJam.Game.Editor
 
         // Son çözümün sonucu ve hangi bölüm hâli için hesaplandığı. Bölüm değişince geçersiz olur.
         SolveResult _solve;
+        LevelAnalysis _analysis;
         string _solvedJson;
         double _solveSeconds;
         bool _showSolution;
@@ -413,6 +414,15 @@ namespace LokumJam.Game.Editor
                 : $"Çözülebilir: {min} hamlelik bir çözüm bulundu, ama en kısası olduğu kanıtlanamadı (bölüm çok açık). ({stats})",
                 _solve.IsOptimal ? MessageType.Info : MessageType.Warning);
 
+            if (_analysis != null && _analysis.Interference >= 0)
+                EditorGUILayout.HelpBox(
+                    $"Başta tek hamlede çıkabilen blok: {_analysis.ImmediateExits}. " +
+                    $"Etkileşim: {_analysis.Interference} hamle (bloklar tek başına {_analysis.SoloMoves} hamlede çıkardı; " +
+                    "fark, blokların birbirini engellemesinden geliyor).", MessageType.None);
+            if (_analysis != null && _analysis.UselessWalls.Count > 0)
+                EditorGUILayout.HelpBox("Bu duvarlar en kısa çözümü değiştirmiyor: " + string.Join(" ", _analysis.UselessWalls) +
+                                        ". Bilerek süs olarak konmadıysa kaldır ya da yerini değiştir.", MessageType.Warning);
+
             if (Data.moveLimit > 0 && Data.moveLimit < min)
                 EditorGUILayout.HelpBox($"Hamle sınırı ({Data.moveLimit}) en kısa çözümden ({min}) küçük; bölüm kaybedilmeden bitirilemez.", MessageType.Error);
 
@@ -451,7 +461,8 @@ namespace LokumJam.Game.Editor
             EditorUtility.DisplayProgressBar("Çözücü", "En kısa çözüm aranıyor…", 0.5f);
             try
             {
-                _solve = Solver.Solve(level);
+                _analysis = LevelAnalyzer.Analyze(level);
+                _solve = _analysis.Solve;
             }
             finally
             {
@@ -516,6 +527,7 @@ namespace LokumJam.Game.Editor
             _paint.Clear();
             _gateSide = null;
             _solve = null;
+            _analysis = null;
             GUI.FocusControl(null);
             Repaint();
         }

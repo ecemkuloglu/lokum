@@ -43,10 +43,36 @@ namespace LokumJam.Core.Tests
                     $"{file}: en kısa çözüm {result.MinMoves} hamle, sınır {level.MoveLimit.Value}.");
         }
 
-        [Test]
-        public void Level001_KnownSolution_WinsInNineMoves()
+        [TestCaseSource(nameof(LevelFiles))]
+        public void LevelFile_HasNoUselessWalls(string file)
         {
-            var board = new Board(LevelConverter.ToLevel(Load("001.json")));
+            var analysis = LevelAnalyzer.Analyze(LevelConverter.ToLevel(Load(file)));
+
+            Assert.That(analysis.UselessWalls, Is.Empty, $"{file}: bu duvarlar en kısa çözümü değiştirmiyor.");
+        }
+
+        /// <summary>Tasarım dokümanı §6–7: ilk 20 bölümde hamle sınırı yok; semtin 10. bölümü zirve; duvarlar semtin sonlarında.</summary>
+        [Test]
+        public void Eminonu_FollowsDifficultyCurve()
+        {
+            var levels = Enumerable.Range(1, 10).Select(n => $"{n:D3}.json").Where(f => File.Exists(Path.Combine(LevelJson.LevelsFolder(), f))).ToList();
+            Assume.That(levels, Has.Count.EqualTo(10), "Eminönü'nün 10 bölümü henüz tamamlanmadı.");
+
+            var data = levels.Select(Load).ToList();
+            var moves = data.Select(d => Solver.Solve(LevelConverter.ToLevel(d)).MinMoves).ToList();
+            TestContext.WriteLine("En kısa çözümler: " + string.Join(", ", moves));
+
+            Assert.That(data.Select(d => d.moveLimit), Has.All.EqualTo(0), "İlk 20 bölümde hamle sınırı olmamalı.");
+            Assert.That(moves[0], Is.EqualTo(1), "İlk bölüm tek hamlede biter: sürükle ve çıkar.");
+            Assert.That(moves, Is.Ordered, "Eminönü bir öğretici semt; zorluk geriye düşmemeli.");
+            Assert.That(moves[9], Is.GreaterThan(moves[8]), "10. bölüm semtin zirvesi.");
+            Assert.That(data.Take(6).Select(d => d.walls.Count), Has.All.EqualTo(0), "Duvarlar semtin sonlarında tanıtılır.");
+        }
+
+        [Test]
+        public void ClassicLevel_KnownSolution_WinsInNineMoves()
+        {
+            var board = new Board(LevelConverter.ToLevel(LevelJson.Read(TestLevels.ClassicJson)));
             const int pink = 1, green = 2, yellow = 3, orange = 4;
 
             Assert.That(board.WouldExit(pink, Direction.Up), Is.False, "Turuncu, pembenin yolunu kapatmalı.");

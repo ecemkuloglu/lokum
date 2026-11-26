@@ -25,7 +25,7 @@ namespace LokumJam.Game.Editor
             var camera = cameraGo.AddComponent<Camera>();
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = PlaceholderArt.Background;
+            camera.backgroundColor = LokumTheme.Eminonu.BackgroundBottom;
             cameraGo.transform.position = new Vector3(0f, 0f, -10f);
 
             var game = new GameObject("Game").AddComponent<GameController>();

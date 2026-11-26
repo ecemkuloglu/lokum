@@ -14,6 +14,7 @@ namespace LokumJam.LevelLab
             sb.AppendLine($"    \"version\": {d.version},");
             sb.AppendLine($"    \"id\": \"{d.id}\",");
             sb.AppendLine($"    \"name\": \"{d.name}\",");
+            if (!string.IsNullOrEmpty(d.hint)) sb.AppendLine($"    \"hint\": \"{d.hint}\",");
             sb.AppendLine($"    \"width\": {d.width},");
             sb.AppendLine($"    \"height\": {d.height},");
             sb.AppendLine($"    \"moveLimit\": {d.moveLimit},");

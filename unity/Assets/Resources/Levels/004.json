@@ -2,6 +2,7 @@
     "version": 1,
     "id": "004",
     "name": "Eminönü 4",
+    "hint": "Bir lokumu kenara çekip yer açabilirsin. Hangi yöne?",
     "width": 6,
     "height": 6,
     "moveLimit": 0,

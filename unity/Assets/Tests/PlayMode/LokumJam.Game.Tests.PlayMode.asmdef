@@ -1,8 +1,17 @@
 {
     "name": "LokumJam.Game.Tests.PlayMode",
-    "references": ["LokumJam.Core", "LokumJam.Game", "UnityEngine.TestRunner"],
+    "references": [
+        "LokumJam.Core",
+        "LokumJam.Game",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner"
+    ],
     "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll"],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
     "autoReferenced": false,
-    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
 }

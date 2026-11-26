@@ -17,6 +17,10 @@ namespace LokumJam.Core.Data
         public int version = CurrentVersion;
         public string id = "";
         public string name = "";
+
+        /// <summary>İsteğe bağlı, oyuncuya gösterilen kısa ipucu (öğretici bölümler için). Boşsa gösterilmez.</summary>
+        public string hint = "";
+
         public int width = 6;
         public int height = 6;
 

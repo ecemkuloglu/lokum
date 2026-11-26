@@ -110,6 +110,7 @@ namespace LokumJam.Game.Editor
             EditorGUI.BeginChangeCheck();
             string id = EditorGUILayout.TextField("Kimlik (dosya adı)", Data.id);
             string levelName = EditorGUILayout.TextField("Ad", Data.name);
+            string hint = EditorGUILayout.TextField(new GUIContent("İpucu", "Oyuncuya gösterilir; öğretici bölümler için. Boş bırakılabilir."), Data.hint ?? "");
             int width = EditorGUILayout.IntSlider("Genişlik", Data.width, LevelEditing.MinSize, LevelEditing.MaxSize);
             int height = EditorGUILayout.IntSlider("Yükseklik", Data.height, LevelEditing.MinSize, LevelEditing.MaxSize);
             int limit = Mathf.Max(0, EditorGUILayout.IntField(new GUIContent("Hamle sınırı", "0 = sınırsız"), Data.moveLimit));
@@ -119,6 +120,7 @@ namespace LokumJam.Game.Editor
             {
                 d.id = id.Trim();
                 d.name = levelName;
+                d.hint = hint.Trim();
                 d.moveLimit = limit;
                 if (width != d.width || height != d.height) LevelEditing.Resize(d, width, height);
                 return true;
@@ -136,7 +138,7 @@ namespace LokumJam.Game.Editor
                 {
                     var rect = GUILayoutUtility.GetRect(26, 26, GUILayout.Width(26));
                     if (color == _color) EditorGUI.DrawRect(rect, Color.white);
-                    EditorGUI.DrawRect(Inset(rect, color == _color ? 3 : 1), PlaceholderArt.ColorOf(color));
+                    EditorGUI.DrawRect(Inset(rect, color == _color ? 3 : 1), LokumTheme.Eminonu.ColorOf(color));
                     if (GUI.Button(rect, new GUIContent("", LevelConverter.ColorName(color)), GUIStyle.none)) _color = color;
                 }
                 GUILayout.FlexibleSpace();
@@ -168,14 +170,14 @@ namespace LokumJam.Game.Editor
 
         void Paint(Rect area, Vector2 origin)
         {
-            EditorGUI.DrawRect(area, PlaceholderArt.Background);
+            EditorGUI.DrawRect(area, LokumTheme.Eminonu.BackgroundBottom);
 
             for (int x = 0; x < Data.width; x++)
                 for (int y = 0; y < Data.height; y++)
                 {
                     var cell = new Cell(x, y);
-                    var color = LevelEditing.IsWall(Data, cell) ? PlaceholderArt.Wall
-                        : (x + y) % 2 == 0 ? PlaceholderArt.Tile : PlaceholderArt.TileAlt;
+                    var color = LevelEditing.IsWall(Data, cell) ? LokumTheme.Eminonu.WallBase
+                        : (x + y) % 2 == 0 ? LokumTheme.Eminonu.TileLight : LokumTheme.Eminonu.TileDark;
                     EditorGUI.DrawRect(CellRect(origin, cell), color);
                 }
 
@@ -185,11 +187,11 @@ namespace LokumJam.Game.Editor
             {
                 if (!TryParseColor(gate.color, out var color)) color = BlockColor.Cream;
                 var side = LevelConverter.ParseSide(gate.side);
-                EditorGUI.DrawRect(GateRect(origin, side, gate.start, gate.start + gate.length - 1), PlaceholderArt.ColorOf(color));
+                EditorGUI.DrawRect(GateRect(origin, side, gate.start, gate.start + gate.length - 1), LokumTheme.Eminonu.ColorOf(color));
             }
 
             // Sürükleme önizlemeleri
-            var preview = PlaceholderArt.ColorOf(_color);
+            var preview = LokumTheme.Eminonu.ColorOf(_color);
             preview.a = 0.6f;
             foreach (var cell in _paint) EditorGUI.DrawRect(Inset(CellRect(origin, cell), 4), preview);
             if (_gateSide.HasValue) EditorGUI.DrawRect(GateRect(origin, _gateSide.Value, _gateFrom, _gateTo), preview);
@@ -203,7 +205,7 @@ namespace LokumJam.Game.Editor
         void PaintBlock(Vector2 origin, BlockData block)
         {
             if (!TryParseColor(block.color, out var blockColor)) blockColor = BlockColor.Cream;
-            var color = PlaceholderArt.ColorOf(blockColor);
+            var color = LokumTheme.Eminonu.ColorOf(blockColor);
             var cells = new HashSet<Cell>(LevelEditing.CellsOf(block));
             const float inset = 4f;
 

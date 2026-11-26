@@ -1,6 +1,9 @@
 {
     "name": "LokumJam.Game",
     "rootNamespace": "LokumJam.Game",
-    "references": ["LokumJam.Core"],
+    "references": [
+        "LokumJam.Core",
+        "UnityEngine.UI"
+    ],
     "autoReferenced": true
 }

@@ -2,6 +2,7 @@
     "version": 1,
     "id": "001",
     "name": "Eminönü 1",
+    "hint": "Lokumu aynı renkteki kapıya sürükle.",
     "width": 6,
     "height": 6,
     "moveLimit": 0,

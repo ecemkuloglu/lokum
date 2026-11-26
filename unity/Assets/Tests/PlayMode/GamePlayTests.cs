@@ -71,6 +71,7 @@ namespace LokumJam.Game.Tests.PlayMode
 
             Assert.That(game.Board, Is.Not.Null);
             Assert.That(Object.FindObjectsByType<BlockView>(), Has.Length.EqualTo(4));
+            Assert.That(game.Hud.IsResultVisible, Is.False);
 
             const int pink = 1, green = 2, yellow = 3, orange = 4;
             var solution = new[]
@@ -94,7 +95,32 @@ namespace LokumJam.Game.Tests.PlayMode
             }
 
             Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Won));
+            yield return WaitUntil(() => Object.FindObjectsByType<BlockView>().Length == 0, 2f);
             Assert.That(Object.FindObjectsByType<BlockView>(), Is.Empty);
+
+            // Kazanınca sonuç kartı açılır.
+            yield return WaitUntil(() => game.Hud.IsResultVisible, 3f);
+            Assert.That(game.Hud.IsResultVisible, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Restart_HidesResultCard()
+        {
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
+
+            game.Hud.ShowResult(true, 3, false);
+            game.Restart();
+            yield return null;
+
+            Assert.That(game.Hud.IsResultVisible, Is.False);
+            Assert.That(game.Board.MovesUsed, Is.EqualTo(0));
+        }
+
+        static IEnumerator WaitUntil(System.Func<bool> condition, float timeout)
+        {
+            for (float t = 0f; t < timeout && !condition(); t += Time.deltaTime)
+                yield return null;
         }
 
         [UnityTest]

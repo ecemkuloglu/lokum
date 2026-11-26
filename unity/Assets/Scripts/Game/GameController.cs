@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using LokumJam.Core;
@@ -7,8 +8,8 @@ using UnityEngine;
 namespace LokumJam.Game
 {
     /// <summary>
-    /// Oyun akışı: bölümü yükler, sürüklemeyi hamleye çevirir, görseli günceller, HUD çizer.
-    /// Oyun kuralları <see cref="Board"/>'da; burada yalnızca giriş ve görsel var.
+    /// Oyun akışı: bölümü yükler, sürüklemeyi hamleye çevirir, görseli, sesi ve arayüzü günceller.
+    /// Oyun kuralları <see cref="Board"/>'da; burada yalnızca giriş ve sunum var.
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
@@ -16,18 +17,27 @@ namespace LokumJam.Game
         public const string TestLevelKey = "LokumJam.TestLevelJson";
 
         const float DragStartThreshold = 0.15f; // hücre cinsinden; eksen bu mesafeden sonra kilitlenir
-        const float SlideDuration = 0.14f;
-        const float ExitDuration = 0.22f;
+        const float ExitIntoGateDuration = 0.1f;
+        const float ResultDelay = 0.35f;
 
         [SerializeField] Camera _camera;
+        [Tooltip("Boş bırakılırsa varsayılan Eminönü teması kullanılır.")]
+        [SerializeField] LokumTheme _theme;
 
         Level _level;
         BoardView _boardView;
+        SpriteRenderer _background;
+        Hud _hud;
+        GameAudio _audio;
+        int _exiting;           // kapıdan çıkmakta olan (artık tahtada olmayan) bloklar
+        bool _resultShown;
+        Coroutine _resultRoutine;
 
         // Bölüm listesi
         List<TextAsset> _levelAssets = new List<TextAsset>();
         int _levelIndex = -1;
         string _levelName = "";
+        string _levelHint = "";
         string _loadError;
         bool _isTestLevel;
 
@@ -39,13 +49,41 @@ namespace LokumJam.Game
 
         public Board Board { get; private set; }
 
-        public bool IsAnimating => _boardView != null && _boardView.Blocks.Values.Any(b => b.IsAnimating);
+        public LokumTheme Theme => _theme != null ? _theme : LokumTheme.Eminonu;
 
-        void Awake()
+        public Hud Hud => _hud;
+
+        /// <summary>Herhangi bir blok kayıyor ya da kapıdan çıkıyor mu?</summary>
+        public bool IsAnimating => _exiting > 0 || (_boardView != null && _boardView.Blocks.Values.Any(b => b.IsAnimating));
+
+        bool _initialized;
+
+        void Awake() => Initialize(_camera);
+
+        /// <summary>
+        /// Görsel katmanı kurar. Oyunda Awake çağırır; oyun dışında (ekran görüntüsü aracı) elle çağrılır.
+        /// </summary>
+        public void Initialize(Camera camera)
         {
-            if (_camera == null) _camera = Camera.main;
+            if (_initialized) return;
+            _initialized = true;
+            _camera = camera != null ? camera : Camera.main;
+
+            _background = new GameObject("Background").AddComponent<SpriteRenderer>();
+            _background.transform.SetParent(transform, false);
+            _background.sprite = LokumArt.Background(Theme);
+            _background.sortingOrder = -100;
+
             _boardView = new GameObject("Board").AddComponent<BoardView>();
             _boardView.transform.SetParent(transform, false);
+
+            _audio = gameObject.AddComponent<GameAudio>();
+
+            _hud = Hud.Create(transform, _camera, Theme);
+            _hud.RestartClicked += Restart;
+            _hud.RetryClicked += Restart;
+            _hud.NextClicked += () => { if (HasNextLevel) LoadLevelAt(_levelIndex + 1); };
+            _hud.AnyButtonClicked += () => _audio.Tap();
         }
 
         void Start()
@@ -66,6 +104,7 @@ namespace LokumJam.Game
             if (_levelAssets.Count == 0)
             {
                 _loadError = $"{LevelLibrary.AssetsFolder} klasöründe hiç bölüm yok.";
+                _hud.ShowError(_loadError);
                 return;
             }
             LoadLevelAt(0);
@@ -86,6 +125,7 @@ namespace LokumJam.Game
             {
                 var data = LevelLibrary.Parse(json);
                 _levelName = string.IsNullOrEmpty(data.name) ? data.id : data.name;
+                _levelHint = data.hint ?? "";
                 LoadLevel(LevelConverter.ToLevel(data));
             }
             catch (LevelFormatException e)
@@ -93,6 +133,7 @@ namespace LokumJam.Game
                 _loadError = e.Message;
                 Board = null;
                 _boardView.Clear();
+                _hud.ShowError(e.Message);
                 Debug.LogError($"[LokumJam] Bölüm yüklenemedi: {e.Message}");
             }
         }
@@ -108,43 +149,135 @@ namespace LokumJam.Game
         {
             if (_level == null) return;
             CancelDrag();
+            if (_resultRoutine != null) StopCoroutine(_resultRoutine);
+            _resultRoutine = null;
+            _resultShown = false;
+            _exiting = 0;
+            _audio.ResetCombo();
+
             Board = new Board(_level);
-            _boardView.Build(Board);
+            _boardView.Build(Board, Theme, animateIn: true);
+            SplitTitle(_levelName, out string district, out string number);
+            _hud.SetTitle(district, number, _isTestLevel);
+            _hud.SetRibbon(district);
+            _hud.SetMoves(Board.MovesUsed, Board.Level.MoveLimit);
+            _hud.SetHint(_levelHint);
+            _hud.HideResult();
             FitCamera();
+        }
+
+        /// <summary>"Eminönü 3" → ("Eminönü", "Bölüm 3"); sonda sayı yoksa ad olduğu gibi kalır.</summary>
+        public static void SplitTitle(string name, out string district, out string level)
+        {
+            name = (name ?? "").Trim();
+            int space = name.LastIndexOf(' ');
+            if (space > 0 && int.TryParse(name.Substring(space + 1), out int number))
+            {
+                district = name.Substring(0, space);
+                level = $"Bölüm {number}";
+            }
+            else
+            {
+                district = "";
+                level = name;
+            }
         }
 
         /// <summary>Hamleyi uygular ve görseli günceller. Sürükleme de testler de bunu kullanır.</summary>
         public MoveOutcome ApplyMove(Move move)
         {
             var view = _boardView.ViewOf(move.BlockId);
-            if (view == null || !Board.Contains(move.BlockId)) return MoveOutcome.Invalid;
+            if (view == null || Board == null || !Board.Contains(move.BlockId)) return MoveOutcome.Invalid;
 
             var from = Board.PositionOf(move.BlockId);
+            bool againstObstacle = move.Steps >= 0 && move.Steps == Board.MaxSlide(move.BlockId, move.Direction);
             var outcome = Board.Move(move);
 
             if (outcome == MoveOutcome.Exited)
             {
-                // Kenara kadar kay, sonra kapının içinden dışarı çık.
-                var edge = _boardView.CellToLocal(from.Offset(move.Direction, move.Steps));
-                var target = edge + BoardView.ToLocalVector(move.Direction) * 2.5f;
+                // Kenara kadar hızlanarak kay, kapının içine basılarak kaybol.
+                var at = from.Offset(move.Direction, move.Steps);
+                var edge = _boardView.CellToLocal(at);
+                var block = view.Block;
+                bool vertical = move.Direction == Direction.Up || move.Direction == Direction.Down;
+                int min = vertical ? at.X : at.Y;
+                int max = min + (vertical ? block.Shape.Width : block.Shape.Height) - 1;
+                var side = move.Direction.ToSide();
+                var color = Theme.ColorOf(block.Color);
+
                 _boardView.Forget(move.BlockId);
-                view.ExitTo(target, ExitDuration);
+                _exiting++;
+                int length = vertical ? block.Shape.Height : block.Shape.Width;
+                view.ExitThrough(edge, move.Direction, SlideDurationFor(move.Steps) * 0.8f, ExitIntoGateDuration + 0.04f * length,
+                    onEnterGate: () =>
+                    {
+                        var gatePosition = _boardView.PulseGate(side, min, max);
+                        SugarBurst.Spawn(_boardView.transform, gatePosition, BoardView.ToLocalVector(move.Direction), color, 22);
+                        _audio.Exit();
+                    },
+                    onDone: () => _exiting--);
+            }
+            else if (outcome == MoveOutcome.Moved)
+            {
+                view.SlideTo(_boardView.CellToLocal(Board.PositionOf(move.BlockId)), SlideDurationFor(move.Steps),
+                    againstObstacle ? move.Direction : (Direction?)null,
+                    () => _audio.Land(againstObstacle));
             }
             else
             {
                 // Geçersiz hamlede blok bulunduğu yere geri döner.
-                view.SlideTo(_boardView.CellToLocal(Board.PositionOf(move.BlockId)), SlideDuration);
+                view.SlideTo(_boardView.CellToLocal(Board.PositionOf(move.BlockId)), 0.12f);
             }
+
+            _hud.SetMoves(Board.MovesUsed, Board.Level.MoveLimit);
+            if (outcome != MoveOutcome.Invalid) _hud.SetHint(_levelHint, dimmed: true);
             return outcome;
+        }
+
+        static float SlideDurationFor(int steps) => Mathf.Min(0.08f + 0.03f * Mathf.Abs(steps), 0.2f);
+
+        /// <summary>Bölüm bittiğinde, animasyonlar sakinleşince sonuç kartını gösterir.</summary>
+        void CheckResult()
+        {
+            if (Board == null || Board.Status == GameStatus.Playing || _resultShown || IsAnimating) return;
+            _resultShown = true;
+            _resultRoutine = StartCoroutine(ShowResultAfterDelay(Board.Status == GameStatus.Won));
+        }
+
+        IEnumerator ShowResultAfterDelay(bool won)
+        {
+            yield return new WaitForSeconds(won ? 0.1f : ResultDelay);
+            if (won)
+            {
+                _audio.Win();
+                Confetti();
+                yield return new WaitForSeconds(ResultDelay);
+            }
+            _hud.ShowResult(won, Board.MovesUsed, HasNextLevel);
+            _resultRoutine = null;
+        }
+
+        void Confetti()
+        {
+            float top = _camera.orthographicSize + _camera.transform.position.y;
+            float halfWidth = _camera.orthographicSize * _camera.aspect;
+            var colors = new[] { BlockColor.Pink, BlockColor.Green, BlockColor.Yellow, BlockColor.Orange, BlockColor.Purple };
+            for (int i = 0; i < colors.Length; i++)
+            {
+                float x = Mathf.Lerp(-halfWidth * 0.8f, halfWidth * 0.8f, i / (colors.Length - 1f));
+                SugarBurst.Spawn(transform, new Vector3(x, top + 0.3f, 0f), Vector3.down, Theme.ColorOf(colors[i]), 16,
+                    speed: 5f, spread: 35f, gravity: 4f, lifetime: 1.7f, sortingOrder: 50);
+            }
         }
 
         // --- Giriş (eski Input Manager; dokunmatik ekranda fare olayları dokunuşları da kapsar) ---
 
         void Update()
         {
+            CheckResult();
             if (Board == null || Board.Status != GameStatus.Playing) return;
 
-            if (Input.GetMouseButtonDown(0)) BeginDrag(PointerWorld());
+            if (Input.GetMouseButtonDown(0) && !Hud.IsPointerOverUi()) BeginDrag(PointerWorld());
             else if (_dragged != null && Input.GetMouseButton(0)) UpdateDrag(PointerWorld());
             else if (_dragged != null && Input.GetMouseButtonUp(0)) EndDrag(PointerWorld());
         }
@@ -168,6 +301,7 @@ namespace LokumJam.Game
             _dragOriginLocal = view.transform.localPosition;
             _dragHorizontal = null;
             view.SetDragging(true);
+            _audio.Pick();
         }
 
         void UpdateDrag(Vector3 world)
@@ -204,7 +338,7 @@ namespace LokumJam.Game
                 }
             }
 
-            view.SlideTo(_dragOriginLocal, SlideDuration);
+            view.SlideTo(_dragOriginLocal, 0.12f);
             _dragged = null;
         }
 
@@ -214,60 +348,33 @@ namespace LokumJam.Game
             _dragged = null;
         }
 
-        void FitCamera()
+        /// <summary>
+        /// Tahtayı, arayüzün üst ve alt şeritleri arasında kalan alana sığdırır ve arka planı ekranı kaplayacak
+        /// şekilde büyütür. Ekran görüntüsü aracı da kullanır.
+        /// </summary>
+        public void FitCamera()
         {
-            if (_camera == null) return;
-            const float margin = 1.2f; // kapılar ve HUD için
-            float halfHeight = Board.Height / 2f + margin + 0.6f;
-            float halfWidth = Board.Width / 2f + margin;
+            if (_camera == null || Board == null) return;
             _camera.orthographic = true;
-            _camera.orthographicSize = Mathf.Max(halfHeight, halfWidth / _camera.aspect);
-            _camera.transform.position = new Vector3(0f, 0f, -10f);
-            _camera.backgroundColor = PlaceholderArt.Background;
             _camera.clearFlags = CameraClearFlags.SolidColor;
-        }
+            _camera.backgroundColor = Theme.BackgroundBottom;
 
-        // --- Geçici HUD (IMGUI) ---
+            _hud.ApplyLayout(_camera);
+            _hud.ReservedPixels(_camera, out float topPx, out float bottomPx);
+            float h = _camera.pixelHeight;
+            float free = Mathf.Max(0.3f, 1f - (topPx + bottomPx) / h);
+            var extents = _boardView.Extents + new Vector2(0.25f, 0.2f); // kapılar tepsinin dışına taşar
 
-        void OnGUI()
-        {
-            float scale = Screen.height / 900f;
-            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(36 * scale), alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            label.normal.textColor = Color.white;
-            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28 * scale) };
+            float size = Mathf.Max(extents.y / free, extents.x / (_camera.aspect * 0.96f));
+            _camera.orthographicSize = size;
+            // Tahtanın merkezi boş alanın ortasına gelsin.
+            float freeCenter = (bottomPx + (h - topPx)) / 2f / h;
+            _camera.transform.position = new Vector3(0f, (0.5f - freeCenter) * 2f * size, -10f);
 
-            if (_loadError != null)
-            {
-                GUI.Label(new Rect(40 * scale, 0, Screen.width - 80 * scale, Screen.height), "Bölüm yüklenemedi:\n" + _loadError, label);
-                return;
-            }
-            if (Board == null) return;
-
-            string title = _isTestLevel ? $"TEST · {_levelName}" : _levelName;
-            GUI.Label(new Rect(0, 15 * scale, Screen.width, 50 * scale), title, label);
-
-            string moves = Board.Level.MoveLimit.HasValue
-                ? $"Hamle: {Board.MovesUsed} / {Board.Level.MoveLimit.Value}"
-                : $"Hamle: {Board.MovesUsed}";
-            var small = new GUIStyle(label) { fontSize = Mathf.RoundToInt(28 * scale) };
-            GUI.Label(new Rect(0, 65 * scale, Screen.width, 40 * scale), moves, small);
-
-            float buttonWidth = 280 * scale, buttonHeight = 70 * scale;
-            var restartRect = new Rect(Screen.width / 2f - buttonWidth / 2f, Screen.height - 110 * scale, buttonWidth, buttonHeight);
-            if (GUI.Button(restartRect, "Yeniden Başla", button)) Restart();
-
-            if (Board.Status != GameStatus.Playing && !IsAnimating)
-            {
-                string text = Board.Status == GameStatus.Won ? "Tebrikler! Bölüm tamamlandı" : "Hamlen bitti";
-                var big = new GUIStyle(label) { fontSize = Mathf.RoundToInt(52 * scale), fontStyle = FontStyle.Bold };
-                GUI.Label(new Rect(0, Screen.height / 2f - 60 * scale, Screen.width, 120 * scale), text, big);
-
-                if (Board.Status == GameStatus.Won && HasNextLevel)
-                {
-                    var nextRect = new Rect(restartRect.x, restartRect.y - buttonHeight - 20 * scale, buttonWidth, buttonHeight);
-                    if (GUI.Button(nextRect, "Sonraki Bölüm", button)) LoadLevelAt(_levelIndex + 1);
-                }
-            }
+            float viewHeight = size * 2f, viewWidth = viewHeight * _camera.aspect;
+            float scale = Mathf.Max(viewWidth / 1f, viewHeight / 2f) * 1.02f; // arka plan sprite'ı 1x2 birim
+            _background.transform.position = new Vector3(0f, _camera.transform.position.y, 0f);
+            _background.transform.localScale = new Vector3(scale, scale, 1f);
         }
     }
 }

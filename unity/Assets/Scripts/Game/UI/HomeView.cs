@@ -193,7 +193,7 @@ namespace LokumJam.Game
 
                     var tray = Img("Lokum", slot.transform, null, Color.white);
                     tray.preserveAspect = true;
-                    Place(tray.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 150f));
+                    Place(tray.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(196f, 196f)); // sprite gölge payı içerir
                     _trays.Add(tray);
                 }
             }

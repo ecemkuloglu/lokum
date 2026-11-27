@@ -31,8 +31,13 @@ namespace LokumJam.Game.Editor
                 var camera = new GameObject("Camera").AddComponent<Camera>();
                 var texture = new RenderTexture(width, height, 24) { antiAliasing = 4 };
                 camera.targetTexture = texture;
+                // Ekran görüntüleri cihazdaki gerçek ilerlemeye dokunmasın.
+                var store = new MemoryProgressStore();
+                var previousFactory = GameController.ProgressStoreFactory;
+                GameController.ProgressStoreFactory = () => store;
                 var game = new GameObject("Game").AddComponent<GameController>();
                 game.Initialize(camera);
+                GameController.ProgressStoreFactory = previousFactory;
 
                 var levels = LevelLibrary.LoadAssets();
                 foreach (var asset in levels)
@@ -49,6 +54,16 @@ namespace LokumJam.Game.Editor
                     game.FitCamera();
                     game.Hud.ShowResult(true, 1, levels.Count > 1);
                     Save(camera, texture, Path.Combine(folder, "result.png"));
+                }
+                // Ana sayfa: hiç oynanmamış, sonra Kapalıçarşı 4'te (3 bölüm kazanılmış).
+                if (game.LoadLibrary())
+                {
+                    game.ShowHome();
+                    Save(camera, texture, Path.Combine(folder, "home.png"));
+                    var ids = levels.ConvertAll(a => a.name);
+                    for (int i = 0; i < Math.Min(13, ids.Count); i++) game.Progress.Won(ids, i);
+                    game.ShowHome();
+                    Save(camera, texture, Path.Combine(folder, "home-progress.png"));
                 }
                 Debug.Log($"[LokumJam] {levels.Count} ekran görüntüsü: {folder}");
             }

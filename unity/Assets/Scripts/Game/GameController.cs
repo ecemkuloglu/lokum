@@ -133,19 +133,25 @@ namespace LokumJam.Game
                 return;
             }
 #endif
-            _levelAssets = LevelLibrary.LoadAssets();
-            if (_levelAssets.Count == 0)
+            if (!LoadLibrary())
             {
                 _loadError = $"{LevelLibrary.AssetsFolder} klasöründe hiç bölüm yok.";
                 _hud.ShowError(_loadError);
                 return;
             }
+            LoadLevelAt(_progress.ResumeIndex(_levelIds)); // kaldığı yer, ana sayfanın arkasında hazır bekler
+            ShowHome();
+        }
+
+        /// <summary>Bölüm listesini (kimlik ve ad) okur. Bölüm yoksa false. Ekran görüntüsü aracı da kullanır.</summary>
+        public bool LoadLibrary()
+        {
+            _levelAssets = LevelLibrary.LoadAssets();
             _levelIds.Clear();
             _levelIds.AddRange(_levelAssets.Select(a => a.name));
             _levelNames.Clear();
             _levelNames.AddRange(_levelAssets.Select(NameOf));
-            LoadLevelAt(_progress.ResumeIndex(_levelIds)); // kaldığı yer, ana sayfanın arkasında hazır bekler
-            ShowHome();
+            return _levelAssets.Count > 0;
         }
 
         static string NameOf(TextAsset asset)

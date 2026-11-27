@@ -22,6 +22,19 @@ namespace LokumJam.Game
         public event Action NextClicked;
         public event Action RetryClicked;
         public event Action AnyButtonClicked;
+        public event Action HomeClicked;
+
+        Button _home;
+
+        /// <summary>Sol üstteki ev düğmesi (ana sayfaya döner).</summary>
+        public Button HomeButton => _home;
+
+        /// <summary>Sonuç kartının ikincil düğmesi ("Ana sayfa").</summary>
+        public Button SecondaryButton => _secondary;
+        public string SecondaryLabel => _secondaryLabel.text;
+
+        /// <summary>Oyun arayüzünü gösterir/gizler (ana sayfa açıkken gizli).</summary>
+        public void SetVisible(bool visible) => _canvas.enabled = visible;
 
         Canvas _canvas;
         RectTransform _safeArea;
@@ -107,18 +120,20 @@ namespace LokumJam.Game
         {
             _resultTitle.text = won ? "Harika!" : "Hamlen bitti";
             _resultSubtitle.text = won ? $"{moves} hamlede tamamlandı" : "Bir daha dene, bu sefer olacak.";
+            // İkincil düğme her durumda ana sayfaya döner.
+            Action home = () => HomeClicked?.Invoke();
             if (won && hasNext)
             {
-                SetButtons("Sonraki Bölüm", () => NextClicked?.Invoke(), "Tekrar Oyna", () => RetryClicked?.Invoke());
+                SetButtons("Sonraki Bölüm", () => NextClicked?.Invoke(), "Ana sayfa", home);
             }
             else if (won)
             {
-                SetButtons("Tekrar Oyna", () => RetryClicked?.Invoke(), null, null);
+                SetButtons("Tekrar Oyna", () => RetryClicked?.Invoke(), "Ana sayfa", home);
                 _resultSubtitle.text += "\nYeni bölümler yolda!";
             }
             else
             {
-                SetButtons("Tekrar Dene", () => RetryClicked?.Invoke(), null, null);
+                SetButtons("Tekrar Dene", () => RetryClicked?.Invoke(), "Ana sayfa", home);
             }
 
             _overlay.gameObject.SetActive(true);
@@ -199,12 +214,17 @@ namespace LokumJam.Game
             top.sizeDelta = new Vector2(0f, TopBand);
 
             _district = Label("District", top, 40, FontStyle.Bold, TextAnchor.LowerLeft, theme.HudText * new Color(1, 1, 1, 0.75f));
-            Place(_district.rectTransform, new Vector2(0f, 1f), new Vector2(70f, -150f), new Vector2(600f, 60f), new Vector2(0f, 0f));
+            Place(_district.rectTransform, new Vector2(0f, 1f), new Vector2(210f, -150f), new Vector2(520f, 60f), new Vector2(0f, 0f));
             _level = Label("Level", top, 96, FontStyle.Bold, TextAnchor.UpperLeft, theme.HudText);
-            Place(_level.rectTransform, new Vector2(0f, 1f), new Vector2(66f, -150f), new Vector2(640f, 120f), new Vector2(0f, 1f));
+            Place(_level.rectTransform, new Vector2(0f, 1f), new Vector2(206f, -150f), new Vector2(560f, 120f), new Vector2(0f, 1f));
             AddShadow(_level.gameObject);
 
-            _testBadge = Pill("Test", top, new Vector2(0f, 1f), new Vector2(70f, -70f), new Vector2(150f, 56f), theme.UiAccent).gameObject;
+            _testBadge = Pill("Test", top, new Vector2(0f, 1f), new Vector2(285f, -70f), new Vector2(150f, 56f), theme.UiAccent).gameObject;
+
+            var home = RoundButton("Home", top, new Vector2(0f, 1f), new Vector2(60f, -88f), 124f, theme.UiPanel,
+                LokumArt.HomeIcon(), theme.UiText, () => HomeClicked?.Invoke());
+            home.pivot = new Vector2(0f, 1f);
+            _home = home.GetComponent<Button>();
             var testText = Label("Text", _testBadge.transform, 32, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
             Stretch(testText.rectTransform);
             testText.text = "TEST";

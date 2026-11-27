@@ -69,6 +69,16 @@ namespace LokumJam.Game
 
         Progress _progress;
         readonly List<string> _levelIds = new List<string>();
+        readonly List<string> _levelNames = new List<string>();
+        HomeView _home;
+
+        /// <summary>Ana sayfa görünümü.</summary>
+        public HomeView Home => _home;
+
+        public bool IsHomeVisible => _home != null && _home.IsVisible;
+
+        /// <summary>Tahta dokunuşları kabul ediyor mu? Ana sayfa açıkken ya da bölüm bitmişken hayır.</summary>
+        public bool AcceptsInput => !IsHomeVisible && Board != null && Board.Status == GameStatus.Playing;
 
         public Progress Progress => _progress;
 
@@ -102,6 +112,11 @@ namespace LokumJam.Game
             _hud.RetryClicked += Restart;
             _hud.NextClicked += () => { if (HasNextLevel) LoadLevelAt(_levelIndex + 1); };
             _hud.AnyButtonClicked += () => _audio.Tap();
+            _hud.HomeClicked += ShowHome;
+
+            _home = HomeView.Create(transform, _camera);
+            _home.PlayClicked += () => { _audio.Tap(); PlayFromHome(); };
+            _home.Hide();
         }
 
         void Start()
@@ -127,7 +142,44 @@ namespace LokumJam.Game
             }
             _levelIds.Clear();
             _levelIds.AddRange(_levelAssets.Select(a => a.name));
-            LoadLevelAt(_progress.ResumeIndex(_levelIds)); // kaldığı yerden
+            _levelNames.Clear();
+            _levelNames.AddRange(_levelAssets.Select(NameOf));
+            LoadLevelAt(_progress.ResumeIndex(_levelIds)); // kaldığı yer, ana sayfanın arkasında hazır bekler
+            ShowHome();
+        }
+
+        static string NameOf(TextAsset asset)
+        {
+            try
+            {
+                var data = LevelLibrary.Parse(asset.text);
+                return string.IsNullOrEmpty(data.name) ? data.id : data.name;
+            }
+            catch (LevelFormatException)
+            {
+                return asset.name;
+            }
+        }
+
+        /// <summary>Ana sayfayı açar: kaldığın bölüm, semti ve dükkân vitrini.</summary>
+        public void ShowHome()
+        {
+            CancelDrag();
+            var summary = HomeSummary.From(_levelIds, _levelNames, _progress);
+            var theme = _theme != null ? _theme : LokumTheme.ForDistrict(summary.District);
+            _hud.HideResult();
+            _hud.SetVisible(false);
+            _home.Show(summary, theme);
+        }
+
+        /// <summary>Başla: kaldığın bölümü baştan açar ve ana sayfayı kapatır.</summary>
+        public void PlayFromHome()
+        {
+            int resume = _levelIds.Count > 0 ? _progress.ResumeIndex(_levelIds) : _levelIndex;
+            if (resume != _levelIndex && resume >= 0 && resume < _levelAssets.Count) LoadLevelAt(resume);
+            else Restart();
+            _hud.SetVisible(true);
+            _home.Hide(fade: true);
         }
 
         public bool HasNextLevel => !_isTestLevel && _levelIndex + 1 < _levelAssets.Count;
@@ -147,6 +199,7 @@ namespace LokumJam.Game
                 var data = LevelLibrary.Parse(json);
                 _levelName = string.IsNullOrEmpty(data.name) ? data.id : data.name;
                 _levelHint = data.hint ?? "";
+                if (_home != null && _home.IsVisible) { _home.Hide(); _hud.SetVisible(true); }
                 SplitTitle(_levelName, out string district, out _);
                 _districtTheme = LokumTheme.ForDistrict(district);
                 LoadLevel(LevelConverter.ToLevel(data));
@@ -309,7 +362,7 @@ namespace LokumJam.Game
             if (_logInput && Input.GetMouseButtonDown(0)) LogPointerDown();
 
             CheckResult();
-            if (Board == null || Board.Status != GameStatus.Playing) return;
+            if (!AcceptsInput) return;
 
             if (Input.GetMouseButtonDown(0) && !Hud.IsPointerOverUi()) BeginDrag(PointerWorld());
             else if (_dragged != null && Input.GetMouseButton(0)) UpdateDrag(PointerWorld());

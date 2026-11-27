@@ -63,6 +63,7 @@ namespace LokumJam.Game.Tests.PlayMode
             yield return null;
             game.LoadJson(ClassicJson);
             yield return null; // ilk bölümün blokları yok edilsin (Destroy kare sonunda çalışır)
+            Assert.That(game.IsHomeVisible, Is.False, "bölüm yüklemek ana sayfayı kapatır");
             ready(game);
         }
 
@@ -170,6 +171,81 @@ namespace LokumJam.Game.Tests.PlayMode
             Assert.That(new Progress(_store).ResumeIndex(ids), Is.EqualTo(2));
         }
 
+        // --- Ana sayfa akışı ---
+
+        [UnityTest]
+        public IEnumerator Start_ShowsHome_WithResumeLevel()
+        {
+            var ids = LevelLibrary.LoadAssets().ConvertAll(a => a.name);
+            new Progress(_store).Won(ids, 0);
+
+            var game = Spawn();
+            yield return null;
+
+            Assert.That(game.IsHomeVisible, Is.True);
+            Assert.That(game.Home.PlayText, Does.Contain("Bölüm 2"));
+            Assert.That(game.Board.Level.Blocks.Count, Is.EqualTo(LevelLibrary.ToLevel(LevelLibrary.LoadAssets()[1].text).Blocks.Count));
+        }
+
+        [UnityTest]
+        public IEnumerator PlayFromHome_HidesHome_AndInputWorks()
+        {
+            var game = Spawn();
+            yield return null;
+            Assert.That(game.AcceptsInput, Is.False, "ana sayfa açıkken tahta dokunuşa kapalı");
+
+            game.PlayFromHome();
+            yield return null;
+
+            Assert.That(game.IsHomeVisible, Is.False);
+            Assert.That(game.AcceptsInput, Is.True);
+            Assert.That(game.Board.GetLegalMoves(), Is.Not.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ShowHome_ThenPlay_RestartsSameLevel()
+        {
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
+            game.ApplyMove(new Move(4, Direction.Right, 1));
+            yield return new WaitForSeconds(0.3f);
+
+            game.ShowHome();
+            Assert.That(game.IsHomeVisible, Is.True);
+            Assert.That(game.AcceptsInput, Is.False);
+            game.PlayFromHome();
+            yield return null;
+
+            Assert.That(game.Board.MovesUsed, Is.EqualTo(0));
+            Assert.That(game.Board.PositionOf(4), Is.EqualTo(new Cell(1, 0)), "aynı bölüm, baştan");
+        }
+
+        [UnityTest]
+        public IEnumerator ResultCard_SecondaryButtonGoesHome()
+        {
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
+            game.LoadJson(ClassicJson.Replace("\"moveLimit\": 0", "\"moveLimit\": 1"));
+            yield return null;
+            game.ApplyMove(new Move(4, Direction.Right, 1)); // kaybeder
+            yield return WaitUntil(() => game.Hud.IsResultVisible, 3f);
+
+            Assert.That(game.Hud.SecondaryLabel, Is.EqualTo("Ana sayfa"));
+            game.Hud.SecondaryButton.onClick.Invoke();
+            Assert.That(game.IsHomeVisible, Is.True);
+            Assert.That(game.Hud.IsResultVisible, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator HudHomeButton_ShowsHome()
+        {
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
+
+            game.Hud.HomeButton.onClick.Invoke();
+            Assert.That(game.IsHomeVisible, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator Game_AddsAudioListenerWhenSceneHasNone()
         {
@@ -242,6 +318,7 @@ namespace LokumJam.Game.Tests.PlayMode
 
             Assert.That(game.Board.Width, Is.EqualTo(3));
             Assert.That(game.Board.Contains(7), Is.True);
+            Assert.That(game.IsHomeVisible, Is.False, "editörün test bölümü ana sayfayı atlar");
             Assert.That(game.HasNextLevel, Is.False, "Test bölümünden sonraki bölüme geçilmemeli.");
             Assert.That(UnityEditor.SessionState.GetString(GameController.TestLevelKey, ""), Is.Empty);
 

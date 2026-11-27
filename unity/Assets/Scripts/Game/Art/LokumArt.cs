@@ -602,6 +602,22 @@ namespace LokumJam.Game
             return MakeSprite(pixels, S, S, S, new Vector2(0.5f, 0.5f), "RestartIcon");
         });
 
+        /// <summary>"Ana sayfa" simgesi: çatılı ev, ortasında kapı.</summary>
+        public static Sprite HomeIcon() => Cached("ui:home", () =>
+        {
+            const int S = 128;
+            var pixels = Render(S, S, S, (x, y) =>
+            {
+                // Çatı: tepe (0, 0.3), saçaklar (±0.34, 0.02); gövde altta yuvarlak köşeli kutu; kapı oyuk.
+                float roof = Mathf.Max(Mathf.Abs(x) * 0.88f + (y - 0.3f) * 1f, -(y - 0.0f));
+                float body = RoundedBox(x, y + 0.14f, 0.23f, 0.17f, 0.04f);
+                float door = RoundedBox(x, y + 0.2f, 0.065f, 0.11f, 0.03f);
+                float d = Mathf.Max(Mathf.Min(roof, body), -door);
+                return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - d * S));
+            });
+            return MakeSprite(pixels, S, S, S, new Vector2(0.5f, 0.5f), "HomeIcon");
+        });
+
         /// <summary>Dört kollu parıltı (şeker tozu efektleri).</summary>
         public static Sprite Sparkle() => Cached("fx:sparkle", () =>
         {

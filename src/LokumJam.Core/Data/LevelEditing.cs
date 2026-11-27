@@ -123,11 +123,28 @@ namespace LokumJam.Core.Data
             return true;
         }
 
+        /// <summary>
+        /// Sol üst köşesi <paramref name="topLeft"/> olan 3x3 alana simit koyar. Alan tahtada ve halka hücreleri boşsa
+        /// yeni kimliği, değilse -1 döner. Ortadaki hücre boş kalabilir de dolu da olabilir.
+        /// </summary>
+        public static int AddSimit(LevelData data, Cell topLeft, BlockColor color)
+        {
+            var ring = SimitBlock.RingShape.Cells.Select(c => c + topLeft).ToList();
+            if (ring.Any(c => !IsInside(data, c) || IsWall(data, c) || BlockAt(data, c) != null)) return -1;
+            int id = data.blocks.Count == 0 ? 1 : data.blocks.Max(b => b.id) + 1;
+            data.blocks.Add(new BlockData
+            {
+                id = id, color = LevelConverter.ColorName(color), x = topLeft.X, y = topLeft.Y,
+                shape = SimitBlock.RingShape.ToRows().ToList(), kind = LevelConverter.SimitKind,
+            });
+            return id;
+        }
+
         /// <summary>Hücredeki bloğu anahtar lokum yapar ya da anahtarını alır.</summary>
         public static bool ToggleKeyAt(LevelData data, Cell cell)
         {
             var block = BlockAt(data, cell);
-            if (block == null) return false;
+            if (block == null || !string.IsNullOrEmpty(block.kind)) return false;
             block.key = !block.key;
             return true;
         }

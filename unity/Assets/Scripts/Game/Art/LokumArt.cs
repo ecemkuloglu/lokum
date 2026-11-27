@@ -22,6 +22,7 @@ namespace LokumJam.Game
         // Lokum ölçüleri (hücre cinsinden).
         const float BlockGap = 0.055f;     // komşu bloklar arasında kalan yarım boşluk
         const float CornerRadius = 0.2f;   // dış köşeler
+        const float SimitCornerRadius = 0.42f; // simit daha yuvarlak dursun
         const float InnerRadius = 0.08f;   // L/T gibi şekillerin iç köşeleri
         const float BevelWidth = 0.13f;    // kenardaki yuvarlak eğim
         const float ShadowSoftness = 0.12f;
@@ -36,9 +37,13 @@ namespace LokumJam.Game
         public static Sprite Block(Shape shape, Color color) => Cached($"block:{shape}:{ColorKey(color)}", () => BuildBlock(shape, color, false));
 
         /// <summary>Bloğun yumuşak gölgesi (beyaz; renk ve saydamlık SpriteRenderer'dan verilir).</summary>
-        public static Sprite BlockShadow(Shape shape) => Cached($"shadow:{shape}", () => BuildBlock(shape, Color.black, true));
+        public static Sprite BlockShadow(Shape shape, bool simit = false) =>
+            Cached($"shadow:{shape}:{simit}", () => BuildBlock(shape, Color.black, true, simit));
 
-        static Sprite BuildBlock(Shape shape, Color baseColor, bool shadow)
+        /// <summary>Galata simidi: kızarmış halka, üstü susamlı. Pivot <see cref="Block"/> ile aynı.</summary>
+        public static Sprite Simit(Shape shape, Color color) => Cached($"simit:{shape}:{ColorKey(color)}", () => BuildBlock(shape, color, false, simit: true));
+
+        static Sprite BuildBlock(Shape shape, Color baseColor, bool shadow, bool simit = false)
         {
             const int P = BlockPixelsPerUnit;
             float pad = ShadowPadding;
@@ -60,9 +65,10 @@ namespace LokumJam.Game
             var closed = Threshold(DistanceField.DistanceTo(DistanceField.Invert(grown), w, h), d => d > InnerRadius * P);
 
             // 3) Boşluk kadar daralt ve dış köşeleri yuvarla (açma: daralt, sonra köşe yarıçapı kadar genişlet).
-            var core = Threshold(DistanceField.DistanceTo(DistanceField.Invert(closed), w, h), d => d > (BlockGap + CornerRadius) * P);
+            float radius = simit ? SimitCornerRadius : CornerRadius;
+            var core = Threshold(DistanceField.DistanceTo(DistanceField.Invert(closed), w, h), d => d > (BlockGap + radius) * P);
             var toCore = DistanceField.DistanceTo(core, w, h);
-            var body = Threshold(toCore, d => d <= CornerRadius * P);
+            var body = Threshold(toCore, d => d <= radius * P);
             var depth = DistanceField.DistanceTo(DistanceField.Invert(body), w, h); // gövde içinde kenara uzaklık
 
             var pixels = new Color32[w * h];
@@ -71,7 +77,7 @@ namespace LokumJam.Game
                 for (int i = 0; i < w; i++)
                 {
                     int k = j * w + i;
-                    float outside = (toCore[k] - CornerRadius * P) / P; // gövde dışında kenara uzaklık (hücre)
+                    float outside = (toCore[k] - radius * P) / P; // gövde dışında kenara uzaklık (hücre)
                     if (shadow)
                     {
                         float a = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(outside / ShadowSoftness + 0.1f));
@@ -85,7 +91,9 @@ namespace LokumJam.Game
 
                     ToShape(i, j, h, pad, out float u, out float v);
                     float d = depth[k] / P;
-                    var c = ShadeLokum(baseColor, u, v, d, Gradient(depth, w, h, i, j), cells);
+                    var c = simit
+                        ? ShadeSimit(baseColor, u, v, d, Gradient(depth, w, h, i, j))
+                        : ShadeLokum(baseColor, u, v, d, Gradient(depth, w, h, i, j), cells);
                     c.a = alpha;
                     pixels[k] = c;
                 }
@@ -130,6 +138,48 @@ namespace LokumJam.Game
                 color = Color.Lerp(color, gel * 0.82f, s * s * 0.45f);
             }
 
+            color.a = 1f;
+            return color;
+        }
+
+        /// <summary>Simit yüzeyi: kenarda koyu kabuk, tepede parlak kızarıklık, dağınık susam taneleri.</summary>
+        static Color ShadeSimit(Color baseColor, float u, float v, float depth, Vector2 inward)
+        {
+            const float bevel = 0.3f; // simit tombul: geniş, yuvarlak kenar
+            float t = Mathf.Clamp01(depth / bevel);
+            var normal = new Vector3(-inward.x * (1f - t) * 1.6f, -inward.y * (1f - t) * 1.6f, 1f).normalized;
+            float lambert = Mathf.Clamp01(Vector3.Dot(normal, Light));
+
+            var crust = Color.Lerp(baseColor * 0.62f, baseColor * 1.08f, Mathf.SmoothStep(0f, 1f, t));
+            float bake = ValueNoise(u * 5f, v * 5f, 31);
+            crust *= 0.92f + 0.14f * bake;
+            var color = crust * (0.68f + 0.45f * lambert);
+            color = Color.Lerp(color, new Color(1f, 0.92f, 0.75f), Mathf.Pow(lambert, 10f) * 0.3f);
+
+            // Susam: 0,1 birimlik ızgarada her hücreye en fazla bir tane, rastgele yönde küçük elips.
+            if (t > 0.25f)
+            {
+                const float cell = 0.1f;
+                int gx = Mathf.FloorToInt(u / cell), gy = Mathf.FloorToInt(v / cell);
+                for (int oy = -1; oy <= 1; oy++)
+                    for (int ox = -1; ox <= 1; ox++)
+                    {
+                        int cx = gx + ox, cy = gy + oy;
+                        if (Hash(cx, cy, 41) < 0.62f) continue;
+                        var center = new Vector2((cx + 0.2f + 0.6f * Hash(cx, cy, 43)) * cell, (cy + 0.2f + 0.6f * Hash(cx, cy, 47)) * cell);
+                        var local = Rotate(new Vector2(u, v) - center, Hash(cx, cy, 53) * Mathf.PI);
+                        // Önce hafif gölge (aşağı kaydırılmış), sonra krem rengi tane.
+                        float shade = Ellipse(local + new Vector2(0f, -0.006f), 0.034f, 0.018f);
+                        if (shade < 0.004f) color = Color.Lerp(color, color * 0.7f, Mathf.Clamp01(0.5f - shade * BlockPixelsPerUnit) * 0.5f);
+                        float seed = Ellipse(local, 0.032f, 0.016f);
+                        if (seed < 0.004f)
+                        {
+                            float a = Mathf.Clamp01(0.5f - seed * BlockPixelsPerUnit);
+                            var sesame = Color.Lerp(new Color(0.97f, 0.88f, 0.66f), new Color(1f, 0.97f, 0.88f), Mathf.Clamp01(0.5f - local.y * 30f));
+                            color = Color.Lerp(color, sesame, a);
+                        }
+                    }
+            }
             color.a = 1f;
             return color;
         }
@@ -336,7 +386,41 @@ namespace LokumJam.Game
         });
 
         /// <summary>Duvar: Eminönü'nde İznik çinisi; kabarık, parlak, dört yapraklı motifli.</summary>
-        public static Sprite WallTile(LokumTheme theme) => theme.Wall == LokumTheme.WallStyle.Kilim ? KilimTile(theme) : IznikTile(theme);
+        public static Sprite WallTile(LokumTheme theme)
+        {
+            switch (theme.Wall)
+            {
+                case LokumTheme.WallStyle.Kilim: return KilimTile(theme);
+                case LokumTheme.WallStyle.Stone: return StoneTile(theme);
+                default: return IznikTile(theme);
+            }
+        }
+
+        /// <summary>Galata duvarı: kesme taş; iki sıra tuğla örgü, harç çizgileri, aşınmış yüzey.</summary>
+        static Sprite StoneTile(LokumTheme theme) => Cached($"stone:{ColorKey(theme.WallBase)}:{ColorKey(theme.WallMotif)}", () =>
+        {
+            const int P = 128;
+            var pixels = Render(P, P, P, (x, y) =>
+            {
+                float d = RoundedBox(x, y, 0.47f, 0.47f, 0.05f);
+                if (d > 0.01f) return Clear;
+                // İki sıra taş; üst sıra yarım kaydırılmış.
+                float row = y >= 0f ? 1f : 0f;
+                float bx = x + (row > 0 ? 0.25f : 0f);
+                float brickX = Mathf.Repeat(bx + 0.5f, 0.5f) - 0.25f;
+                float brickY = Mathf.Repeat(y + 0.5f, 0.5f) - 0.25f;
+                float mortar = Mathf.Min(0.25f - Mathf.Abs(brickX), 0.25f - Mathf.Abs(brickY));
+                int id = Mathf.FloorToInt((bx + 0.5f) / 0.5f) * 7 + (int)row;
+                var stone = Color.Lerp(theme.WallBase, theme.WallMotif, Hash(id, 3, 61) * 0.5f);
+                stone *= 0.85f + 0.2f * ValueNoise(x * 14f, y * 14f, 67);
+                float edge = Mathf.Clamp01(mortar / 0.04f);
+                var c = Color.Lerp(theme.WallBase * 0.45f, stone * Mathf.Lerp(0.8f, 1f, edge), Step(0.008f, 0.018f, mortar));
+                c *= Mathf.Lerp(0.7f, 1f, Mathf.Clamp01(-d / 0.05f));
+                c.a = Mathf.Clamp01(0.5f - d * P);
+                return c;
+            });
+            return MakeSprite(pixels, P, P, P, new Vector2(0.5f, 0.5f), "StoneTile");
+        });
 
         /// <summary>Kapalıçarşı duvarı: kalın dokuma kilim; basamaklı baklava, çivit göbek, saçaklı kenar hissi.</summary>
         static Sprite KilimTile(LokumTheme theme) => Cached($"kilim:{ColorKey(theme.WallBase)}:{ColorKey(theme.WallMotif)}:{ColorKey(theme.WallAccent)}", () =>

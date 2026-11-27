@@ -99,16 +99,27 @@ namespace LokumJam.Core
             return id >= 0 ? _blocks[id] : null;
         }
 
-        /// <summary>Blok, bu yönde en fazla kaç hücre kayabilir (çıkış hariç)?</summary>
+        /// <summary>
+        /// Blok bu yönde en fazla kaç hücre ilerleyebilir (çıkış hariç)? Simit geçitlerinin içinden geçilen hücreler de
+        /// sayılır; bu yüzden her ara konumda durulamayabilir, bkz. <see cref="CanStop"/>.
+        /// </summary>
         public int MaxSlide(int blockId, Direction direction)
         {
             var block = _blocks[blockId];
             var position = _positions[blockId];
             int steps = 0;
-            while (CanOccupy(block, position.Offset(direction, steps + 1)))
+            while (CanPass(block, position.Offset(direction, steps + 1), direction))
                 steps++;
             return steps;
         }
+
+        /// <summary>Blok bu yönde <paramref name="steps"/> hücre ilerleyip orada durabilir mi? (Geçitlerin üstünde durulamaz.)</summary>
+        public bool CanStop(int blockId, Direction direction, int steps) =>
+            steps >= 1 && steps <= MaxSlide(blockId, direction) && CanStopWithinReach(blockId, direction, steps);
+
+        /// <summary><see cref="CanStop"/>, ama <paramref name="steps"/>'in erişim içinde olduğu zaten biliniyorsa (çözücü için hızlı).</summary>
+        internal bool CanStopWithinReach(int blockId, Direction direction, int steps) =>
+            CanOccupy(_blocks[blockId], _positions[blockId].Offset(direction, steps));
 
         /// <summary>Blok bu yönde sonuna kadar kayarsa kapıdan çıkar mı?</summary>
         public bool WouldExit(int blockId, Direction direction)
@@ -128,9 +139,13 @@ namespace LokumJam.Core
                 for (var direction = Direction.Up; direction <= Direction.Right; direction++)
                 {
                     int max = MaxSlide(id, direction);
+                    bool exits = WouldExit(id, direction);
+                    var block = _blocks[id];
+                    var start = _positions[id];
                     for (int steps = 1; steps <= max; steps++)
-                        yield return new Move(id, direction, steps);
-                    if (max == 0 && WouldExit(id, direction))
+                        if ((steps == max && exits) || CanOccupy(block, start.Offset(direction, steps)))
+                            yield return new Move(id, direction, steps);
+                    if (max == 0 && exits)
                         yield return new Move(id, direction, 0);
                 }
             }
@@ -153,6 +168,7 @@ namespace LokumJam.Core
             // Kapı yalnızca blok kenara kadar kaydıysa devreye girer.
             bool exits = move.Steps == max && FindExitGate(block, to, move.Direction) != null;
             if (move.Steps == 0 && !exits) return MoveOutcome.Invalid;
+            if (!exits && !CanOccupy(block, to)) return MoveOutcome.Invalid; // simit geçidinin üstünde durulamaz
 
             Stamp(block, from, Empty);
             if (exits)
@@ -174,6 +190,32 @@ namespace LokumJam.Core
 
         // --- İç yardımcılar ---
 
+        /// <summary>
+        /// Blok bu konumdan geçebilir mi? Durabileceği her yerden geçebilir; ayrıca ince bir blok, başka bir bloğun
+        /// (simit) bu yöndeki geçit hücrelerinin içinden geçebilir.
+        /// </summary>
+        bool CanPass(Block block, Cell position, Direction direction)
+        {
+            bool thin = CrossWidth(block.Shape, direction) == 1;
+            foreach (var offset in block.Shape.Cells)
+            {
+                var cell = position + offset;
+                if (!Level.IsInside(cell)) return false;
+                int content = _grid[cell.X, cell.Y];
+                if (content == Empty || content == block.Id) continue;
+                if (content < 0 || !thin) return false;
+                var host = _blocks[content];
+                var hostCell = new Cell(cell.X - _positions[content].X, cell.Y - _positions[content].Y);
+                if (!host.IsTunnel(hostCell, direction)) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Şeklin hareket yönüne dik genişliği.</summary>
+        static int CrossWidth(Shape shape, Direction direction) =>
+            direction == Direction.Left || direction == Direction.Right ? shape.Height : shape.Width;
+
+        /// <summary>Blok bu konumda durabilir mi (tahtanın içinde, boş hücrelerde)?</summary>
         bool CanOccupy(Block block, Cell position)
         {
             foreach (var offset in block.Shape.Cells)

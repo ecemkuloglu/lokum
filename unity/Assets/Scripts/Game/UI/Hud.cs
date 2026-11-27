@@ -277,6 +277,15 @@ namespace LokumJam.Game
 
         Text _ribbon;
 
+        /// <summary>Semt değişince vurgu rengini (sonuç kartı şeridi, ana düğme, test rozeti) temaya uydurur.</summary>
+        public void ApplyTheme(LokumTheme theme)
+        {
+            _theme = theme;
+            _ribbon.transform.parent.GetComponent<Image>().color = theme.UiAccent;
+            _primary.GetComponent<Image>().color = theme.UiAccent;
+            _testBadge.GetComponent<Image>().color = theme.UiAccent;
+        }
+
         /// <summary>Sonuç kartındaki şerit (semt adı).</summary>
         public void SetRibbon(string text)
         {

@@ -64,7 +64,7 @@ Her semt **bir yeni şey** tanıtır. Semtin ilk 3 bölümü onu öğretir, 4–
 |---|------|----------|----------------|---------|
 | 1 | Eminönü | 1–10 | — (sadece lokum) | Öğretici: sürükle, kaydır, kutuya çıkar. Sonlara doğru sabit duvar hücreleri. |
 | 2 | Kapalıçarşı | 11–20 | Kilitli dükkân kapısı + anahtar lokum | Bir ya da birkaç kapı kilitli başlar; kilitli kapıdan hiçbir blok çıkamaz. Tahtadaki **bütün** anahtar lokumlar kendi renklerindeki açık kapılardan çıkınca kilitler açılır. Duvarlar bu semtte kilim. |
-| 3 | Galata | 21–30 | **Simit** | Halka şekilli blok: ortası boş. Küçük bloklar simitin ortasındaki boşluktan geçebilir. |
+| 3 | Galata | 21–30 | **Simit** | 3x3 halka; ortası boş. Hareket yönüne dik genişliği 1 olan lokumlar simitin orta satırı boyunca yatay, orta sütunu boyunca dikey olarak içinden geçebilir; halkanın üstünde duramaz, ortadaki boşlukta durabilir. Ortasında lokum duran simit hareket edemez. Hamle sınırı bu semtte başlar. Duvarlar kesme taş. |
 | 4 | Beyoğlu / İstiklal | 31–40 | Nostaljik tramvay | Rayın üzerindeki blok yalnızca ray yönünde (tek eksen) hareket eder. |
 | 5 | Üsküdar | 41–50 | **Kız Kulesi** | Tahtanın ortasında sabit kule + çevresinde "su" hücreleri: suya giren blok durana kadar kaymaya devam eder. 50. bölüm oyunun finali: beş semtin tüm mekanikleri bir arada. |
 

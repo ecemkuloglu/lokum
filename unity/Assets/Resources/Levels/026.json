@@ -1,0 +1,24 @@
+{
+    "version": 1,
+    "id": "026",
+    "name": "Galata 6",
+    "hint": "Simitin ortasındaki lokum, simiti yerinde tutar.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 14,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 0, "y": 3, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "orange", "x": 2, "y": 1, "shape": ["XX", "XX"] },
+        { "id": 3, "color": "green", "x": 4, "y": 3, "shape": ["X.", "X.", "XX"] },
+        { "id": 4, "color": "pink", "x": 1, "y": 4, "shape": ["X"] },
+        { "id": 5, "color": "yellow", "x": 3, "y": 3, "shape": ["X"] }
+    ],
+    "gates": [
+        { "side": "right", "start": 3, "length": 3, "color": "cream" },
+        { "side": "bottom", "start": 2, "length": 3, "color": "orange" },
+        { "side": "left", "start": 3, "length": 3, "color": "green" },
+        { "side": "top", "start": 3, "length": 1, "color": "pink" },
+        { "side": "right", "start": 2, "length": 1, "color": "yellow" }
+    ]
+}

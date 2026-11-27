@@ -20,7 +20,7 @@ namespace LokumJam.LevelLab
             sb.AppendLine($"    \"moveLimit\": {d.moveLimit},");
             List(sb, "walls", d.walls.Select(w => $"{{ \"x\": {w.x}, \"y\": {w.y} }}"), ",");
             List(sb, "blocks", d.blocks.Select(b =>
-                $"{{ \"id\": {b.id}, \"color\": \"{b.color}\", \"x\": {b.x}, \"y\": {b.y}, \"shape\": [{string.Join(", ", b.shape.Select(r => $"\"{r}\""))}]{(b.key ? ", \"key\": true" : "")} }}"), ",");
+                $"{{ \"id\": {b.id}, \"color\": \"{b.color}\", \"x\": {b.x}, \"y\": {b.y}, \"shape\": [{string.Join(", ", b.shape.Select(r => $"\"{r}\""))}]{(b.key ? ", \"key\": true" : "")}{(string.IsNullOrEmpty(b.kind) ? "" : $", \"kind\": \"{b.kind}\"")} }}"), ",");
             List(sb, "gates", d.gates.Select(g =>
                 $"{{ \"side\": \"{g.side}\", \"start\": {g.start}, \"length\": {g.length}, \"color\": \"{g.color}\"{(g.locked ? ", \"locked\": true" : "")} }}"), "");
             sb.AppendLine("}");

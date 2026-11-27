@@ -23,10 +23,10 @@ namespace LokumJam.Game
         public Color TileLight = new Color32(0xF6, 0xEC, 0xDA, 0xFF);
         public Color TileDark = new Color32(0xEC, 0xDE, 0xC6, 0xFF);
 
-        public enum WallStyle { Iznik, Kilim }
+        public enum WallStyle { Iznik, Kilim, Stone }
 
         [Header("Duvar")]
-        [Tooltip("İznik: dört yapraklı çini (Eminönü). Kilim: basamaklı baklava deseni (Kapalıçarşı).")]
+        [Tooltip("İznik: dört yapraklı çini (Eminönü). Kilim: basamaklı baklava (Kapalıçarşı). Stone: kesme taş (Galata).")]
         public WallStyle Wall = WallStyle.Iznik;
         public Color WallBase = new Color32(0x1D, 0x4F, 0x9A, 0xFF);
         public Color WallMotif = new Color32(0xF4, 0xF1, 0xE8, 0xFF);
@@ -61,7 +61,7 @@ namespace LokumJam.Game
             }
         }
 
-        static LokumTheme _eminonu, _kapalicarsi;
+        static LokumTheme _eminonu, _kapalicarsi, _galata;
 
         /// <summary>Semt adına göre tema ("Eminönü 3" → Eminönü). Bilinmeyen semtte Eminönü.</summary>
         public static LokumTheme ForDistrict(string district)
@@ -71,8 +71,35 @@ namespace LokumJam.Game
                 case "kapalıçarşı":
                 case "kapalicarsi":
                     return Kapalicarsi;
+                case "galata":
+                    return Galata;
                 default:
                     return Eminonu;
+            }
+        }
+
+        /// <summary>
+        /// Galata: kulenin akşam laciverti, ceviz tepsi, kesme taş duvarlar. "Sade" (Cream) renk bu semtte simit
+        /// kızarıklığıdır; simitler ve onların kapıları bu renktedir.
+        /// </summary>
+        public static LokumTheme Galata
+        {
+            get
+            {
+                if (_galata != null) return _galata;
+                var t = CreateInstance<LokumTheme>();
+                t.name = "Galata (varsayılan)";
+                t.hideFlags = HideFlags.DontSave;
+                t.BackgroundTop = new Color32(0x2C, 0x3A, 0x6E, 0xFF);
+                t.BackgroundBottom = new Color32(0x14, 0x1A, 0x38, 0xFF);
+                t.PatternStrength = 0.045f;
+                t.Tray = new Color32(0x7A, 0x4B, 0x2C, 0xFF);   // ceviz
+                t.Wall = WallStyle.Stone;
+                t.WallBase = new Color32(0x8E, 0x86, 0x7A, 0xFF);
+                t.WallMotif = new Color32(0xC9, 0xBF, 0xAE, 0xFF);
+                t.Cream = new Color32(0xD8, 0x95, 0x4A, 0xFF);   // simit
+                t.UiAccent = new Color32(0xE0, 0x8A, 0x3C, 0xFF);
+                return _galata = t;
             }
         }
 

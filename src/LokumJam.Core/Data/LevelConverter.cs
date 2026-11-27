@@ -58,6 +58,7 @@ namespace LokumJam.Core.Data
                     y = p.Position.Y,
                     shape = p.Block.Shape.ToRows().ToList(),
                     key = p.Block.IsKey,
+                    kind = p.Block is SimitBlock ? SimitKind : "",
                 }).ToList(),
                 gates = level.Gates.Select(g => new GateData
                 {
@@ -71,6 +72,8 @@ namespace LokumJam.Core.Data
         }
 
         // --- Adlar ---
+
+        public const string SimitKind = "simit";
 
         public static string ColorName(BlockColor color) => color.ToString().ToLowerInvariant();
 
@@ -108,7 +111,22 @@ namespace LokumJam.Core.Data
             var firstFilled = FirstFilledCorner(data.shape);
             var position = new Cell(data.x + firstFilled.X, data.y + firstFilled.Y);
             var color = ParseColor(data.color);
-            var block = data.key ? new KeyBlock(data.id, color, shape) : new Block(data.id, color, shape);
+            Block block;
+            switch ((data.kind ?? "").Trim().ToLowerInvariant())
+            {
+                case "":
+                    block = data.key ? new KeyBlock(data.id, color, shape) : new Block(data.id, color, shape);
+                    break;
+                case SimitKind:
+                    if (shape.ToString() != SimitBlock.RingShape.ToString())
+                        throw new LevelFormatException($"Blok {data.id}: simit 3x3 halka olmalı (XXX/X.X/XXX), şekil {shape}.");
+                    if (data.key)
+                        throw new LevelFormatException($"Blok {data.id}: simit anahtar lokum olamaz.");
+                    block = new SimitBlock(data.id, color);
+                    break;
+                default:
+                    throw new LevelFormatException($"Blok {data.id}: bilinmeyen blok türü \"{data.kind}\".");
+            }
             return new BlockPlacement(block, position);
         }
 

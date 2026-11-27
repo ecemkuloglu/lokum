@@ -67,5 +67,23 @@ namespace LokumJam.Game.Tests.EditMode
             Assert.That(DragResolver.DirectionOf(false, 1f), Is.EqualTo(Direction.Down));
             Assert.That(DragResolver.DirectionOf(false, -1f), Is.EqualTo(Direction.Up));
         }
+
+        [TestCase(1.9f, 1)]  // halkanın üstüne (2) bırakıldı, simitin önüne (1) daha yakın
+        [TestCase(2.2f, 3)]  // halkanın üstü, ortadaki boşluğa (3) daha yakın
+        [TestCase(3.0f, 3)]  // ortadaki boşluk
+        [TestCase(4.4f, 5)]  // halkanın sağ geçidi → simitin arkası
+        public void ReleaseOnSimitRing_SnapsToNearestStop(float along, int expected)
+        {
+            // 7x5: simit (2,1)-(4,3), tekli (0,2) orta satırda.
+            var board = new Board(new Level(7, 5, new Cell[0], new[]
+            {
+                new BlockPlacement(new SimitBlock(1, BlockColor.Cream), new Cell(2, 1)),
+                new BlockPlacement(new Block(2, BlockColor.Pink, Shapes.Single), new Cell(0, 2)),
+            }, new Gate[0]));
+
+            Assert.That(DragResolver.TryResolve(board, 2, true, along, out var move), Is.True);
+            Assert.That(move.Steps, Is.EqualTo(expected));
+            Assert.That(board.Move(move), Is.EqualTo(MoveOutcome.Moved));
+        }
     }
 }

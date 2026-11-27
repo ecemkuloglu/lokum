@@ -23,9 +23,9 @@ namespace LokumJam.Game.Editor
     /// </summary>
     public sealed class LevelEditorWindow : EditorWindow
     {
-        enum Tool { Block, Wall, Gate, Recolor, KeyLock, Erase }
+        enum Tool { Block, Wall, Gate, Recolor, KeyLock, Simit, Erase }
 
-        static readonly string[] ToolNames = { "Blok", "Duvar", "Kapı", "Boya", "Anahtar/Kilit", "Sil" };
+        static readonly string[] ToolNames = { "Blok", "Duvar", "Kapı", "Boya", "Anahtar/Kilit", "Simit", "Sil" };
         static readonly string[] ToolHints =
         {
             "Boş hücrelerin üzerinden sürükle: bırakınca seçili renkte blok olur.",
@@ -291,6 +291,10 @@ namespace LokumJam.Game.Editor
                     break;
                 case Tool.Recolor:
                     if (hit.IsCell) Change("Boya", d => LevelEditing.RecolorAt(d, hit.Cell, _color));
+                    break;
+                case Tool.Simit:
+                    // Tıklanan hücre simitin sol üst köşesi olur (3x3 halka).
+                    if (hit.IsCell) Change("Simit", d => LevelEditing.AddSimit(d, hit.Cell, _color) > 0);
                     break;
                 case Tool.KeyLock:
                     // Bloğa tıklamak onu anahtar lokum yapar; kapıya tıklamak kilitler. İkinci tıklama geri alır.

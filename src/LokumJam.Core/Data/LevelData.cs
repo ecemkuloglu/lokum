@@ -62,6 +62,9 @@ namespace LokumJam.Core.Data
 
         /// <summary>Kapalıçarşı: anahtar lokum. Bütün anahtarlar çıkınca kilitli kapılar açılır.</summary>
         public bool key;
+
+        /// <summary>Özel blok türü: boş = normal lokum, "simit" = Galata simidi (şekli 3x3 halka olmalı).</summary>
+        public string kind = "";
     }
 
     [Serializable]

@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "id": "021",
+    "name": "Galata 1",
+    "hint": "İnce lokumlar simitin ortasından geçebilir.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 5,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 2, "y": 1, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "pink", "x": 0, "y": 2, "shape": ["X"] }
+    ],
+    "gates": [
+        { "side": "right", "start": 2, "length": 1, "color": "pink" },
+        { "side": "left", "start": 1, "length": 3, "color": "cream" }
+    ]
+}

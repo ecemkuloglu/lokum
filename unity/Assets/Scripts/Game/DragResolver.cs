@@ -39,14 +39,20 @@ namespace LokumJam.Game
             float distance = Math.Abs(along);
             int max = board.MaxSlide(blockId, direction);
             int steps = Math.Min(max, (int)Math.Round(distance, MidpointRounding.AwayFromZero));
+            bool exits = board.WouldExit(blockId, direction);
 
             if (steps > 0)
             {
-                move = new Move(blockId, direction, steps);
-                return true;
+                // Simit halkasının üstünde durulamaz: en yakın durulabilir hücreye otur (eşitlikte sürükleme yönünde ilerle).
+                steps = NearestStop(board, blockId, direction, steps, max, exits, distance);
+                if (steps > 0)
+                {
+                    move = new Move(blockId, direction, steps);
+                    return true;
+                }
             }
 
-            if (max == 0 && distance >= ExitThreshold && board.WouldExit(blockId, direction))
+            if (max == 0 && distance >= ExitThreshold && exits)
             {
                 move = new Move(blockId, direction, 0);
                 return true;
@@ -54,6 +60,21 @@ namespace LokumJam.Game
 
             move = default;
             return false;
+        }
+
+        static int NearestStop(Board board, int blockId, Direction direction, int steps, int max, bool exits, float distance)
+        {
+            bool Ok(int s) => s >= 1 && s <= max && ((s == max && exits) || board.CanStop(blockId, direction, s));
+            if (Ok(steps)) return steps;
+            for (int delta = 1; delta <= max; delta++)
+            {
+                int ahead = steps + delta, behind = steps - delta;
+                bool aheadOk = Ok(ahead), behindOk = Ok(behind);
+                if (aheadOk && behindOk) return Math.Abs(ahead - distance) <= Math.Abs(behind - distance) ? ahead : behind;
+                if (aheadOk) return ahead;
+                if (behindOk) return behind;
+            }
+            return 0;
         }
 
         static float Limit(Board board, int blockId, Direction direction)

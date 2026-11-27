@@ -213,6 +213,8 @@ namespace LokumJam.Core
 
                     for (int steps = max == 0 && exitsAtMax ? 0 : 1; steps <= max; steps++)
                     {
+                        // Simit geçidinin üstünde durulamaz (oradan çıkılıyorsa olur).
+                        if (steps > 0 && !(steps == max && exitsAtMax) && !board.CanStopWithinReach(id, direction, steps)) continue;
                         char ox = chars[2 * i], oy = chars[2 * i + 1];
                         if (steps == max && exitsAtMax)
                         {

@@ -57,13 +57,15 @@ namespace LokumJam.Game
 
             _shadow = new GameObject("Shadow").AddComponent<SpriteRenderer>();
             _shadow.transform.SetParent(_body, false);
-            _shadow.sprite = LokumArt.BlockShadow(block.Shape);
+            _shadow.sprite = LokumArt.BlockShadow(block.Shape, block is SimitBlock);
             _shadow.sortingOrder = SortingOrder - 1;
 
             _sprite = new GameObject("Lokum").AddComponent<SpriteRenderer>();
             _sprite.transform.SetParent(_body, false);
             _sprite.transform.localPosition = -CenterOffset;
-            _sprite.sprite = LokumArt.Block(block.Shape, theme.ColorOf(block.Color));
+            _sprite.sprite = block is SimitBlock
+                ? LokumArt.Simit(block.Shape, theme.ColorOf(block.Color))
+                : LokumArt.Block(block.Shape, theme.ColorOf(block.Color));
             _sprite.sortingOrder = SortingOrder;
 
             if (block.IsKey)

@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "id": "027",
+    "name": "Galata 7",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 15,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 1, "y": 0, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "pink", "x": 5, "y": 2, "shape": ["X"] },
+        { "id": 3, "color": "yellow", "x": 3, "y": 3, "shape": ["XXX"] },
+        { "id": 4, "color": "green", "x": 0, "y": 3, "shape": ["X", "X"] },
+        { "id": 5, "color": "orange", "x": 1, "y": 4, "shape": ["XXX", ".X."] },
+        { "id": 6, "color": "red", "x": 2, "y": 1, "shape": ["X"] }
+    ],
+    "gates": [
+        { "side": "right", "start": 0, "length": 4, "color": "cream" },
+        { "side": "left", "start": 2, "length": 1, "color": "pink" },
+        { "side": "left", "start": 0, "length": 1, "color": "yellow" },
+        { "side": "bottom", "start": 2, "length": 1, "color": "green" },
+        { "side": "left", "start": 4, "length": 2, "color": "orange" },
+        { "side": "right", "start": 4, "length": 2, "color": "red" }
+    ]
+}

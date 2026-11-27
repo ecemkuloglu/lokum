@@ -37,6 +37,15 @@ namespace LokumJam.Core
         /// <summary>Başlangıçta kilit olmasa tek hamlede çıkabilecek ama kilit yüzünden çıkamayan blok sayısı.</summary>
         public int LockedImmediateExits { get; internal set; }
 
+        /// <summary>
+        /// Simit geçitlerinin kazandırdığı hamle: geçitler kapalıyken en kısa çözüm − en kısa çözüm.
+        /// Geçitler kapalıyken çözüm yoksa <see cref="TunnelRequired"/>. Simit yoksa ya da hesaplanamadıysa -1.
+        /// 0 ise simit sıradan bir blok gibi kalıyor.
+        /// </summary>
+        public int TunnelGain { get; internal set; } = -1;
+
+        public const int TunnelRequired = 99;
+
         /// <summary>Kilit bölümde bir işe yarıyor mu: çözümü uzatıyor ya da oyuncunun ilk akla gelen çıkışını engelliyor.</summary>
         public bool LocksMatter => LockCost > 0 || LockedImmediateExits > 0;
 
@@ -90,6 +99,17 @@ namespace LokumJam.Core
                     var open = Solver.Solve(openLevel, maxStates);
                     if (open.Status == SolveStatus.Solved && open.IsOptimal) analysis.LockCost = solve.MinMoves - open.MinMoves;
                 }
+            }
+            if (level.Blocks.Any(p => p.Block is SimitBlock) && solve.Status == SolveStatus.Solved && solve.IsOptimal)
+            {
+                var noTunnels = new Level(level.Width, level.Height, level.Walls,
+                    level.Blocks.Select(p => p.Block is SimitBlock
+                        ? new BlockPlacement(new Block(p.Block.Id, p.Block.Color, p.Block.Shape), p.Position)
+                        : p),
+                    level.Gates, null);
+                var closed = Solver.Solve(noTunnels, maxStates);
+                if (closed.Status == SolveStatus.Unsolvable) analysis.TunnelGain = LevelAnalysis.TunnelRequired;
+                else if (closed.Status == SolveStatus.Solved && closed.IsOptimal) analysis.TunnelGain = closed.MinMoves - solve.MinMoves;
             }
             return analysis;
         }

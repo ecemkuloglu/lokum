@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "id": "022",
+    "name": "Galata 2",
+    "hint": "Simitten yalnızca ince lokumlar geçer; genişler simitin gitmesini beklemeli.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 6,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "pink", "x": 3, "y": 0, "shape": ["X"] },
+        { "id": 2, "color": "cream", "x": 2, "y": 1, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 3, "color": "green", "x": 0, "y": 2, "shape": ["XX", "XX"] }
+    ],
+    "gates": [
+        { "side": "bottom", "start": 3, "length": 1, "color": "pink" },
+        { "side": "top", "start": 2, "length": 3, "color": "cream" },
+        { "side": "right", "start": 2, "length": 2, "color": "green" }
+    ]
+}

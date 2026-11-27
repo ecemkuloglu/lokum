@@ -118,6 +118,26 @@ namespace LokumJam.Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MoveLimitReached_ShowsLoseCard_AndRetryRestarts()
+        {
+            GameController game = null;
+            yield return SpawnWithClassicLevel(g => game = g);
+            // Klasik bölüm, 1 hamle sınırıyla: ilk hamleden sonra kaybedilir.
+            game.LoadJson(ClassicJson.Replace("\"moveLimit\": 0", "\"moveLimit\": 1"));
+            yield return null;
+
+            Assert.That(game.ApplyMove(new Move(4, Direction.Right, 1)), Is.EqualTo(MoveOutcome.Moved));
+            Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Lost));
+            yield return WaitUntil(() => game.Hud.IsResultVisible, 3f);
+            Assert.That(game.Hud.IsResultVisible, Is.True);
+
+            game.Restart();
+            yield return null;
+            Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Playing));
+            Assert.That(game.Hud.IsResultVisible, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Game_AddsAudioListenerWhenSceneHasNone()
         {
             yield return null; // önceki testlerin nesneleri yok edilsin

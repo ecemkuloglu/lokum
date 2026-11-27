@@ -1,0 +1,29 @@
+{
+    "version": 1,
+    "id": "030",
+    "name": "Galata 10",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 20,
+    "walls": [
+        { "x": 3, "y": 5 }
+    ],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 2, "y": 0, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "red", "x": 1, "y": 1, "shape": ["X", "X", "X"] },
+        { "id": 3, "color": "purple", "x": 5, "y": 4, "shape": ["X"] },
+        { "id": 4, "color": "orange", "x": 2, "y": 3, "shape": ["X", "X", "X"] },
+        { "id": 5, "color": "green", "x": 3, "y": 1, "shape": ["X"] },
+        { "id": 6, "color": "yellow", "x": 4, "y": 4, "shape": ["X", "X"] },
+        { "id": 7, "color": "pink", "x": 0, "y": 4, "shape": ["XX", "XX"], "key": true }
+    ],
+    "gates": [
+        { "side": "right", "start": 1, "length": 4, "color": "cream" },
+        { "side": "bottom", "start": 5, "length": 1, "color": "red" },
+        { "side": "bottom", "start": 0, "length": 2, "color": "purple" },
+        { "side": "top", "start": 2, "length": 1, "color": "orange", "locked": true },
+        { "side": "left", "start": 1, "length": 2, "color": "green" },
+        { "side": "top", "start": 3, "length": 1, "color": "yellow" },
+        { "side": "top", "start": 0, "length": 2, "color": "pink" }
+    ]
+}

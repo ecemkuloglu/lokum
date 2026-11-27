@@ -1,0 +1,23 @@
+{
+    "version": 1,
+    "id": "025",
+    "name": "Galata 5",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 15,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 2, "y": 3, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "pink", "x": 0, "y": 1, "shape": ["XX", "XX"] },
+        { "id": 3, "color": "orange", "x": 4, "y": 0, "shape": ["X", "X", "X"] },
+        { "id": 4, "color": "green", "x": 1, "y": 4, "shape": ["X", "X"] },
+        { "id": 5, "color": "red", "x": 3, "y": 0, "shape": ["X", "X", "X"] }
+    ],
+    "gates": [
+        { "side": "left", "start": 3, "length": 3, "color": "cream" },
+        { "side": "right", "start": 1, "length": 2, "color": "pink" },
+        { "side": "left", "start": 0, "length": 3, "color": "orange" },
+        { "side": "top", "start": 4, "length": 2, "color": "green" },
+        { "side": "bottom", "start": 3, "length": 1, "color": "red" }
+    ]
+}

@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "id": "028",
+    "name": "Galata 8",
+    "hint": "Anahtar burada simitin kapısını açıyor.",
+    "width": 6,
+    "height": 6,
+    "moveLimit": 17,
+    "walls": [],
+    "blocks": [
+        { "id": 1, "color": "cream", "x": 3, "y": 0, "shape": ["XXX", "X.X", "XXX"], "kind": "simit" },
+        { "id": 2, "color": "orange", "x": 3, "y": 3, "shape": ["XX"] },
+        { "id": 3, "color": "yellow", "x": 1, "y": 1, "shape": ["X", "X"] },
+        { "id": 4, "color": "green", "x": 4, "y": 4, "shape": ["X", "X"] },
+        { "id": 5, "color": "pink", "x": 0, "y": 3, "shape": ["X", "X"], "key": true },
+        { "id": 6, "color": "red", "x": 1, "y": 4, "shape": ["XXX", ".X."] }
+    ],
+    "gates": [
+        { "side": "left", "start": 0, "length": 3, "color": "cream", "locked": true },
+        { "side": "bottom", "start": 3, "length": 2, "color": "orange" },
+        { "side": "bottom", "start": 1, "length": 1, "color": "yellow" },
+        { "side": "top", "start": 4, "length": 2, "color": "green" },
+        { "side": "right", "start": 4, "length": 2, "color": "pink" },
+        { "side": "top", "start": 0, "length": 3, "color": "red" }
+    ]
+}

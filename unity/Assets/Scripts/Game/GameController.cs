@@ -167,6 +167,7 @@ namespace LokumJam.Game
 
             Board = new Board(_level);
             _background.sprite = LokumArt.Background(Theme);
+            _hud.ApplyTheme(Theme);
             _boardView.Build(Board, Theme, animateIn: true);
             SplitTitle(_levelName, out string district, out string number);
             _hud.SetTitle(district, number, _isTestLevel);

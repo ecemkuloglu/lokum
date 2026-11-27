@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -63,6 +64,14 @@ namespace LokumJam.Game
 
         bool _initialized;
 
+        /// <summary>İlerlemenin nereye kaydedileceği. Oyunda cihaz (PlayerPrefs); testler belleğe yönlendirir.</summary>
+        public static Func<IProgressStore> ProgressStoreFactory = () => new PlayerPrefsProgressStore();
+
+        Progress _progress;
+        readonly List<string> _levelIds = new List<string>();
+
+        public Progress Progress => _progress;
+
         void Awake() => Initialize(_camera);
 
         /// <summary>
@@ -86,6 +95,7 @@ namespace LokumJam.Game
             if (FindAnyObjectByType<AudioListener>() == null && _camera != null)
                 _camera.gameObject.AddComponent<AudioListener>();
             _audio = gameObject.AddComponent<GameAudio>();
+            _progress = new Progress(ProgressStoreFactory());
 
             _hud = Hud.Create(transform, _camera, Theme);
             _hud.RestartClicked += Restart;
@@ -115,7 +125,9 @@ namespace LokumJam.Game
                 _hud.ShowError(_loadError);
                 return;
             }
-            LoadLevelAt(0);
+            _levelIds.Clear();
+            _levelIds.AddRange(_levelAssets.Select(a => a.name));
+            LoadLevelAt(_progress.ResumeIndex(_levelIds)); // kaldığı yerden
         }
 
         public bool HasNextLevel => !_isTestLevel && _levelIndex + 1 < _levelAssets.Count;
@@ -123,6 +135,7 @@ namespace LokumJam.Game
         public void LoadLevelAt(int index)
         {
             _levelIndex = index;
+            if (!_isTestLevel) _progress.Started(_levelIds, index);
             LoadJson(_levelAssets[index].text);
         }
 
@@ -259,6 +272,7 @@ namespace LokumJam.Game
         {
             if (Board == null || Board.Status == GameStatus.Playing || _resultShown || IsAnimating) return;
             _resultShown = true;
+            if (Board.Status == GameStatus.Won && !_isTestLevel && _levelIndex >= 0) _progress.Won(_levelIds, _levelIndex);
             _resultRoutine = StartCoroutine(ShowResultAfterDelay(Board.Status == GameStatus.Won));
         }
 

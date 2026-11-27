@@ -9,10 +9,22 @@ namespace LokumJam.Game.Tests.PlayMode
     public class GamePlayTests
     {
         GameObject _root;
+        MemoryProgressStore _store;
+        System.Func<IProgressStore> _previousFactory;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Testler cihazdaki gerçek ilerlemeye dokunmasın.
+            _store = new MemoryProgressStore();
+            _previousFactory = GameController.ProgressStoreFactory;
+            GameController.ProgressStoreFactory = () => _store;
+        }
 
         [TearDown]
         public void TearDown()
         {
+            GameController.ProgressStoreFactory = _previousFactory;
             if (_root != null) Object.Destroy(_root);
         }
 
@@ -135,6 +147,27 @@ namespace LokumJam.Game.Tests.PlayMode
             yield return null;
             Assert.That(game.Board.Status, Is.EqualTo(GameStatus.Playing));
             Assert.That(game.Hud.IsResultVisible, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Game_ResumesFromSavedLevel_AndWinningSavesNext()
+        {
+            var ids = LevelLibrary.LoadAssets().ConvertAll(a => a.name);
+            Assume.That(ids.Count, Is.GreaterThanOrEqualTo(3));
+            new Progress(_store).Won(ids, 0); // 1. bölüm daha önce kazanılmış
+
+            var game = Spawn();
+            yield return null;
+
+            Assert.That(game.Progress.ResumeIndex(ids), Is.EqualTo(1));
+            Assert.That(game.HasNextLevel, Is.True);
+            // 2. bölümden açıldı: ilk bölümün bloklarıyla değil, 2. bölümünkilerle.
+            var second = LevelLibrary.ToLevel(LevelLibrary.LoadAssets()[1].text);
+            Assert.That(game.Board.Level.Blocks.Count, Is.EqualTo(second.Blocks.Count));
+
+            // Kazanınca kaldığı yer 3. bölüm olur.
+            game.Progress.Won(ids, 1);
+            Assert.That(new Progress(_store).ResumeIndex(ids), Is.EqualTo(2));
         }
 
         [UnityTest]

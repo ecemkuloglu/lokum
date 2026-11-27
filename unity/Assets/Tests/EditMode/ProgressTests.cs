@@ -70,6 +70,18 @@ namespace LokumJam.Game.Tests.EditMode
         }
 
         [Test]
+        public void CompletedId_IsFurthestWon_AndNeverGoesBack()
+        {
+            var progress = new Progress(new MemoryProgressStore());
+            Assert.That(progress.CompletedId, Is.EqualTo(""));
+            progress.Won(Ids, 2);
+            progress.Won(Ids, 0);
+            Assert.That(progress.CompletedId, Is.EqualTo("003"));
+            progress.Reset();
+            Assert.That(progress.CompletedId, Is.EqualTo(""));
+        }
+
+        [Test]
         public void Reset_ForgetsEverything()
         {
             var progress = new Progress(new MemoryProgressStore());

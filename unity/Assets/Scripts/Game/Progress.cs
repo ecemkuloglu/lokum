@@ -13,6 +13,7 @@ namespace LokumJam.Game
     {
         const string CurrentKey = "Current";
         const string FurthestKey = "Furthest";
+        const string CompletedKey = "Completed";
 
         readonly IProgressStore _store;
 
@@ -23,6 +24,9 @@ namespace LokumJam.Game
 
         /// <summary>Açılmış en ileri bölümün kimliği; hiç oynanmadıysa boş.</summary>
         public string FurthestId => _store.Get(FurthestKey);
+
+        /// <summary>Kazanılmış en ileri bölümün kimliği; hiç kazanılmadıysa boş. Geri gitmez.</summary>
+        public string CompletedId => _store.Get(CompletedKey);
 
         /// <summary>Kaldığı yer: en son oynanan bölümün listedeki sırası. Bulunamazsa (silinmiş bölüm, ilk açılış) 0.</summary>
         public int ResumeIndex(IReadOnlyList<string> levelIds)
@@ -44,6 +48,7 @@ namespace LokumJam.Game
         public void Won(IReadOnlyList<string> levelIds, int index)
         {
             if (index < 0 || index >= levelIds.Count) return;
+            if (index > IndexOf(levelIds, CompletedId)) _store.Set(CompletedKey, levelIds[index]);
             int next = Math.Min(index + 1, levelIds.Count - 1);
             _store.Set(CurrentKey, levelIds[next]);
             Unlock(levelIds, next);
@@ -58,6 +63,7 @@ namespace LokumJam.Game
         {
             _store.Delete(CurrentKey);
             _store.Delete(FurthestKey);
+            _store.Delete(CompletedKey);
             _store.Save();
         }
 
@@ -66,7 +72,8 @@ namespace LokumJam.Game
             if (index > IndexOf(levelIds, FurthestId)) _store.Set(FurthestKey, levelIds[index]);
         }
 
-        static int IndexOf(IReadOnlyList<string> ids, string id)
+        /// <summary>Kimliğin listedeki sırası; yoksa -1.</summary>
+        public static int IndexOf(IReadOnlyList<string> ids, string id)
         {
             if (string.IsNullOrEmpty(id)) return -1;
             for (int i = 0; i < ids.Count; i++)

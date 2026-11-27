@@ -514,6 +514,39 @@ namespace LokumJam.Game
             return MakeSprite(pixels, W, H, P, new Vector2(0.5f, 0.5f), "Background");
         });
 
+        // ---------------------------------------------------------------- Ana sayfa: dükkân vitrini
+
+        /// <summary>
+        /// Dükkân tentesi: vurgu rengi ve krem şeritler, alt kenarı her şeritte yarım daire (dalgalı).
+        /// 9 x 2,4 birim; UI Image olarak kullanılır.
+        /// </summary>
+        public static Sprite ShopAwning(LokumTheme theme) => Cached($"awning:{ColorKey(theme.UiAccent)}", () =>
+        {
+            const int P = 100, W = 900, H = 240;
+            const float stripe = 0.9f, bottom = -0.45f, radius = stripe / 2f;
+            var cream = new Color(1f, 0.96f, 0.88f);
+            var pixels = Render(W, H, P, (x, y) =>
+            {
+                int index = Mathf.FloorToInt((x + 4.5f) / stripe);
+                float center = -4.5f + (index + 0.5f) * stripe;
+                // Gövde: üstten bottom'a kadar dikdörtgen; altında şerit başına yarım daire.
+                float body = Mathf.Max(Mathf.Abs(x) - 4.5f, Mathf.Max(bottom - y, y - 1.05f));
+                float scallop = new Vector2(x - center, y - bottom).magnitude - radius;
+                float d = Mathf.Min(body, y < bottom ? scallop : body);
+                if (d > 0.02f) return Clear;
+
+                var c = index % 2 == 0 ? theme.UiAccent : cream;
+                // Kumaş: üstte katlanma gölgesi, şerit kenarında ince koyu çizgi, altta hafif aydınlık.
+                c *= Mathf.Lerp(1.02f, 0.78f, Mathf.Clamp01((y - bottom) / 1.5f));
+                float seam = Mathf.Abs(Mathf.Repeat(x + 4.5f, stripe) - stripe / 2f) / (stripe / 2f);
+                c *= Mathf.Lerp(1f, 0.9f, Mathf.Clamp01((seam - 0.9f) * 10f));
+                if (d > -0.03f) c *= 0.75f;
+                c.a = Mathf.Clamp01(0.5f - d * P);
+                return c;
+            });
+            return MakeSprite(pixels, W, H, P, new Vector2(0.5f, 0.5f), "ShopAwning");
+        });
+
         // ---------------------------------------------------------------- Arayüz ve efektler
 
         /// <summary>Dokuz parçalı yuvarlak köşeli beyaz panel (UI Image, Sliced).</summary>

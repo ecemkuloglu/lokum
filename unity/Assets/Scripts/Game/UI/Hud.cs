@@ -13,8 +13,6 @@ namespace LokumJam.Game
     /// </summary>
     public sealed class Hud : MonoBehaviour
     {
-        public const float ReferenceWidth = 1080f;
-        public const float ReferenceHeight = 1920f;
 
         /// <summary>Üst ve alt şeritlerin tahtaya bırakmadığı yükseklik (referans piksel).</summary>
         public const float TopBand = 330f;
@@ -62,8 +60,8 @@ namespace LokumJam.Game
         /// <summary>Üst/alt şeritlerin ekran pikseli cinsinden yüksekliği (güvenli alan dahil). Kamera yerleşimi için.</summary>
         public void ReservedPixels(Camera camera, out float top, out float bottom)
         {
-            float scale = ScaleFor(camera);
-            var safe = SafeAreaFor(camera);
+            float scale = UiScale.For(camera);
+            var safe = UiScale.SafeArea(camera);
             top = (camera.pixelHeight - safe.yMax) + TopBand * scale;
             bottom = safe.yMin + BottomBand * scale;
         }
@@ -165,23 +163,11 @@ namespace LokumJam.Game
         public void ApplyLayout(Camera camera)
         {
             if (camera == null) return;
-            _canvas.scaleFactor = ScaleFor(camera);
-            var safe = SafeAreaFor(camera);
+            _canvas.scaleFactor = UiScale.For(camera);
+            var safe = UiScale.SafeArea(camera);
             if (safe == _appliedSafeArea) return;
             _appliedSafeArea = safe;
-            float w = camera.pixelWidth, h = camera.pixelHeight;
-            _safeArea.anchorMin = new Vector2(safe.xMin / w, safe.yMin / h);
-            _safeArea.anchorMax = new Vector2(safe.xMax / w, safe.yMax / h);
-        }
-
-        static float ScaleFor(Camera camera) =>
-            Mathf.Min(camera.pixelWidth / ReferenceWidth, camera.pixelHeight / ReferenceHeight);
-
-        static Rect SafeAreaFor(Camera camera)
-        {
-            // Hedef doku varsa (ekran görüntüsü) bütün alan güvenlidir.
-            if (camera.targetTexture != null || !Application.isPlaying) return new Rect(0, 0, camera.pixelWidth, camera.pixelHeight);
-            return Screen.safeArea;
+            UiScale.FitSafeArea(_safeArea, camera);
         }
 
         // --- Kurulum ---

@@ -1,6 +1,6 @@
 # Lokum blokları: ışık ve renk — kısa tasarım
 
-Tarih: 2026-12-04 · Durum: onay bekliyor
+Tarih: 2026-12-04 · Durum: onaylandı (2026-12-04)
 
 ## Amaç ve neden
 

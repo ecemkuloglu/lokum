@@ -50,6 +50,7 @@ namespace LokumJam.Game
             int w = Mathf.CeilToInt((shape.Width + 2 * pad) * P);
             int h = Mathf.CeilToInt((shape.Height + 2 * pad) * P);
             var cells = new HashSet<Cell>(shape.Cells);
+            var highlightCenter = HighlightCenter(cells);
 
             // 1) Şekil maskesi: hücrelerin birleşimi.
             var mask = new bool[w * h];
@@ -93,7 +94,7 @@ namespace LokumJam.Game
                     float d = depth[k] / P;
                     var c = simit
                         ? ShadeSimit(baseColor, u, v, d, Gradient(depth, w, h, i, j))
-                        : ShadeLokum(baseColor, u, v, d, Gradient(depth, w, h, i, j), cells);
+                        : ShadeLokum(baseColor, u, v, d, Gradient(depth, w, h, i, j), cells, highlightCenter);
                     c.a = alpha;
                     pixels[k] = c;
                 }
@@ -103,8 +104,18 @@ namespace LokumJam.Game
             return MakeSprite(pixels, w, h, P, pivot, shadow ? "LokumShadow" : "Lokum");
         }
 
-        /// <summary>Lokum yüzeyi: jöle gövde, yuvarlak kenarda ışık, üstte pudra şekeri ve hücre ekleri.</summary>
-        static Color ShadeLokum(Color baseColor, float u, float v, float depth, Vector2 inward, HashSet<Cell> cells)
+        /// <summary>Bloğun parlama merkezi: en sol üst dolu hücrenin merkezinden sol üste kaymış nokta.</summary>
+        static Vector2 HighlightCenter(HashSet<Cell> cells)
+        {
+            Cell best = default;
+            bool any = false;
+            foreach (var c in cells)
+                if (!any || c.Y < best.Y || (c.Y == best.Y && c.X < best.X)) { best = c; any = true; }
+            return new Vector2(best.X + 0.5f - 0.18f, best.Y + 0.5f - 0.2f);
+        }
+
+        /// <summary>Lokum yüzeyi: canlı jöle gövde, yuvarlak kenarda ışık, üstte ince pudra şekeri, sol üstte parlama ve hücre ekleri.</summary>
+        static Color ShadeLokum(Color baseColor, float u, float v, float depth, Vector2 inward, HashSet<Cell> cells, Vector2 highlightCenter)
         {
             // Kenar eğimi: kenardan içeri doğru çeyrek daire profili.
             float t = Mathf.Clamp01(depth / BevelWidth);
@@ -113,22 +124,28 @@ namespace LokumJam.Game
             var normal = new Vector3(outward.x * slope * 1.4f, outward.y * slope * 1.4f, 1f).normalized;
             float lambert = Mathf.Clamp01(Vector3.Dot(normal, Light));
 
-            // Pudra şekeri: üst yüzde yoğun, kenarda az; düşük frekanslı lekeler + ince taneler.
+            // Jöle: doygun taban, kenarda en fazla %25 koyulaşma.
+            var vivid = Saturate(baseColor, 1.12f);
+            var gel = Color.Lerp(vivid, vivid * 0.75f, 1f - t);
+
+            // Pudra şekeri: tepede ince (en çok ~%14), kenarda yok; arada seyrek taneler.
             float cloud = ValueNoise(u * 3.1f, v * 3.1f, 11) * 0.6f + ValueNoise(u * 7.3f, v * 7.3f, 23) * 0.4f;
-            float sugar = Mathf.Lerp(0.1f, 0.28f + 0.18f * cloud, Mathf.SmoothStep(0f, 1f, t));
-            float grain = Hash(Mathf.FloorToInt(u * 128f), Mathf.FloorToInt(v * 128f), 7);
-            if (grain > 0.9f) sugar += (grain - 0.9f) * 4.5f * t;
-
-            var gel = Color.Lerp(baseColor, Saturate(baseColor, 1.15f) * 0.85f, (1f - t) * 0.6f);
+            float sugar = (0.04f + 0.08f * cloud) * Mathf.SmoothStep(0f, 1f, t);
             var albedo = Color.Lerp(gel, Color.white, Mathf.Clamp01(sugar));
+            float grain = Hash(Mathf.FloorToInt(u * 128f), Mathf.FloorToInt(v * 128f), 7);
+            if (grain > 0.94f) albedo = Color.Lerp(albedo, Color.Lerp(albedo, Color.white, 0.25f), t * (grain - 0.94f) / 0.06f);
 
-            float shade = 0.7f + 0.42f * lambert;
+            float shade = 0.72f + 0.4f * lambert;
             shade += (0.5f - v / 3f) * 0.03f; // üstten hafif aydınlık
             var color = albedo * shade;
 
-            // Kenarın ışık alan tarafında parlama.
-            float rim = Mathf.Pow(lambert, 8f) * (1f - t);
-            color = Color.Lerp(color, Color.white, rim * 0.35f);
+            // Blok bazında sol üstte yumuşak beyaz parlama.
+            float hd = (new Vector2(u, v) - highlightCenter).magnitude / 0.22f;
+            color = Color.Lerp(color, Color.white, Mathf.Exp(-2.5f * hd * hd) * 0.7f);
+
+            // Kenarın ışık alan tarafında parlak çizgi.
+            float rim = Mathf.Pow(lambert, 6f) * (1f - t);
+            color = Color.Lerp(color, Color.white, rim * 0.45f);
 
             // Aynı bloktaki hücrelerin birleşim yerleri: ayrı lokum küplerinin yapışık hâli.
             float seam = SeamDistance(u, v, cells);

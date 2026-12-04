@@ -133,7 +133,7 @@ namespace LokumJam.Game
             float sugar = (0.06f + 0.08f * cloud) * Mathf.SmoothStep(0f, 1f, t);
             var albedo = Color.Lerp(gel, Color.white, Mathf.Clamp01(sugar));
             float grain = Hash(Mathf.FloorToInt(u * 128f), Mathf.FloorToInt(v * 128f), 7);
-            if (grain > 0.94f) albedo = Color.Lerp(albedo, Color.Lerp(albedo, Color.white, 0.25f), t * (grain - 0.94f) / 0.06f);
+            if (grain > 0.94f) albedo = Color.Lerp(albedo, Color.Lerp(albedo, Color.white, 0.6f), t * (grain - 0.94f) / 0.06f);
 
             float shade = 0.72f + 0.4f * lambert;
             shade += (0.5f - v / 3f) * 0.03f; // üstten hafif aydınlık
@@ -141,7 +141,7 @@ namespace LokumJam.Game
 
             // Blok bazında sol üstte yumuşak beyaz parlama.
             float hd = (new Vector2(u, v) - highlightCenter).magnitude / 0.22f;
-            color = Color.Lerp(color, Color.white, Mathf.Exp(-2f * hd * hd) * 0.75f);
+            color = Color.Lerp(color, Color.white, Mathf.Exp(-2f * hd * hd) * 0.35f);
 
             // Kenarın ışık alan tarafında parlak çizgi.
             float rim = Mathf.Pow(lambert, 6f) * (1f - t);

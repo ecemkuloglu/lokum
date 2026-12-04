@@ -92,10 +92,11 @@ namespace LokumJam.Game.Tests.EditMode
         [Test]
         public void Block_HasHighlightTowardLight()
         {
-            // Sol üst bölgedeki en parlak piksel, sağ alttaki en parlak pikselden belirgin parlak.
+            // Parlama merkezi (hücre merkezinin sol üstü) ile hücre merkezine göre aynalanmış nokta karşılaştırılır.
             var sprite = LokumArt.Block(Shape.Parse("X"), LokumTheme.Eminonu.Green);
-            float MaxV(float u0, float v0) { float m = 0; for (float u = u0; u < u0 + 0.4f; u += 0.02f) for (float v = v0; v < v0 + 0.4f; v += 0.02f) { var c = Pixel(sprite, u, v); if (c.a < 1f) continue; Color.RGBToHSV(c, out _, out _, out float val); m = Mathf.Max(m, val); } return m; }
-            Assert.That(MaxV(0.08f, 0.08f), Is.GreaterThan(MaxV(0.52f, 0.52f) + 0.1f));
+            Color.RGBToHSV(AveragePixel(sprite, 0.32f, 0.3f, 0.06f), out _, out _, out float lit);
+            Color.RGBToHSV(AveragePixel(sprite, 0.68f, 0.7f, 0.06f), out _, out _, out float away);
+            Assert.That(lit, Is.GreaterThanOrEqualTo(away + 0.08f));
         }
 
         [Test]

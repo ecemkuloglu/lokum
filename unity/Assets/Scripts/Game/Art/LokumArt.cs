@@ -130,7 +130,7 @@ namespace LokumJam.Game
 
             // Pudra şekeri: tepede ince (en çok ~%14), kenarda yok; arada seyrek taneler.
             float cloud = ValueNoise(u * 3.1f, v * 3.1f, 11) * 0.6f + ValueNoise(u * 7.3f, v * 7.3f, 23) * 0.4f;
-            float sugar = (0.04f + 0.08f * cloud) * Mathf.SmoothStep(0f, 1f, t);
+            float sugar = (0.06f + 0.08f * cloud) * Mathf.SmoothStep(0f, 1f, t);
             var albedo = Color.Lerp(gel, Color.white, Mathf.Clamp01(sugar));
             float grain = Hash(Mathf.FloorToInt(u * 128f), Mathf.FloorToInt(v * 128f), 7);
             if (grain > 0.94f) albedo = Color.Lerp(albedo, Color.Lerp(albedo, Color.white, 0.25f), t * (grain - 0.94f) / 0.06f);
@@ -141,7 +141,7 @@ namespace LokumJam.Game
 
             // Blok bazında sol üstte yumuşak beyaz parlama.
             float hd = (new Vector2(u, v) - highlightCenter).magnitude / 0.22f;
-            color = Color.Lerp(color, Color.white, Mathf.Exp(-2.5f * hd * hd) * 0.7f);
+            color = Color.Lerp(color, Color.white, Mathf.Exp(-2f * hd * hd) * 0.75f);
 
             // Kenarın ışık alan tarafında parlak çizgi.
             float rim = Mathf.Pow(lambert, 6f) * (1f - t);

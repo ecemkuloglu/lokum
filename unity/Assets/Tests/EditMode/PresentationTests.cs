@@ -64,13 +64,28 @@ namespace LokumJam.Game.Tests.EditMode
             return texture.GetPixel(Mathf.RoundToInt((u + pad) * ppu), Mathf.RoundToInt(texture.height - (v + pad) * ppu));
         }
 
+        // Karedeki opak piksellerin ortalaması: tek tanenin sonucu bozmasını önler.
+        static Color AveragePixel(Sprite sprite, float u, float v, float halfSize)
+        {
+            Color sum = Color.clear;
+            int n = 0;
+            for (float du = -halfSize; du <= halfSize + 1e-4f; du += 1f / LokumArt.BlockPixelsPerUnit)
+                for (float dv = -halfSize; dv <= halfSize + 1e-4f; dv += 1f / LokumArt.BlockPixelsPerUnit)
+                {
+                    var c = Pixel(sprite, u + du, v + dv);
+                    if (c.a < 1f) continue;
+                    sum += c; n++;
+                }
+            return n == 0 ? Color.clear : sum / n;
+        }
+
         [Test]
         public void BlockTop_KeepsMostOfItsColor()
         {
             // Pudra rengi örtmemeli: 1x1 pembe lokumun ortası, temel rengin doygunluğunun en az %75'ini korur.
             var pink = LokumTheme.Eminonu.Pink;
             Color.RGBToHSV(pink, out _, out float baseS, out _);
-            Color.RGBToHSV(Pixel(LokumArt.Block(Shape.Parse("X"), pink), 0.5f, 0.5f), out _, out float s, out _);
+            Color.RGBToHSV(AveragePixel(LokumArt.Block(Shape.Parse("X"), pink), 0.5f, 0.5f, 0.1f), out _, out float s, out _);
             Assert.That(s, Is.GreaterThanOrEqualTo(baseS * 0.75f));
         }
 
@@ -100,7 +115,7 @@ namespace LokumJam.Game.Tests.EditMode
             var pairs = new[] { (t.Red, t.Pink), (t.Orange, t.Yellow), (t.Red, t.Orange), (t.Purple, t.Pink) };
             foreach (var (a, b) in pairs)
             {
-                Color ca = Pixel(LokumArt.Block(Shape.Parse("X"), a), 0.5f, 0.5f), cb = Pixel(LokumArt.Block(Shape.Parse("X"), b), 0.5f, 0.5f);
+                Color ca = AveragePixel(LokumArt.Block(Shape.Parse("X"), a), 0.5f, 0.5f, 0.1f), cb = AveragePixel(LokumArt.Block(Shape.Parse("X"), b), 0.5f, 0.5f, 0.1f);
                 float baseDist = Vector3.Distance((Vector4)a, (Vector4)b), dist = Vector3.Distance((Vector4)ca, (Vector4)cb);
                 Assert.That(dist, Is.GreaterThanOrEqualTo(baseDist * 0.85f), $"{a} / {b}");
             }

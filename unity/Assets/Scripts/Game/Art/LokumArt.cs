@@ -25,7 +25,7 @@ namespace LokumJam.Game
         const float SimitCornerRadius = 0.42f; // simit daha yuvarlak dursun
         const float InnerRadius = 0.08f;   // L/T gibi şekillerin iç köşeleri
         const float BevelWidth = 0.13f;    // kenardaki yuvarlak eğim
-        const float ShadowSoftness = 0.12f;
+        const float ShadowSoftness = 0.18f;
 
         static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 

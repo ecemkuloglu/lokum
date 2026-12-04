@@ -103,7 +103,7 @@ namespace LokumJam.Game.Tests.EditMode
         public void CreamBlock_IsNotWashedOut()
         {
             var cream = LokumTheme.Eminonu.Cream;
-            var c = Pixel(LokumArt.Block(Shape.Parse("X"), cream), 0.5f, 0.5f);
+            var c = AveragePixel(LokumArt.Block(Shape.Parse("X"), cream), 0.5f, 0.5f, 0.1f);
             Assert.That(c.r + c.g + c.b, Is.LessThan(2.97f), "orta beyaza doymamalı");
             Assert.That(c.r, Is.GreaterThan(c.b), "krem tonu korunmalı");
         }

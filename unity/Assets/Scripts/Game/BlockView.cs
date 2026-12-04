@@ -15,9 +15,9 @@ namespace LokumJam.Game
         const int SortingOrder = 10;
         const int DraggingSortingOrder = 30;
 
-        static readonly Vector3 RestShadowOffset = new Vector3(0f, -0.09f, 0f);
+        static readonly Vector3 RestShadowOffset = new Vector3(0f, -0.11f, 0f);
         static readonly Vector3 LiftedShadowOffset = new Vector3(0.07f, -0.2f, 0f);
-        const float RestShadowAlpha = 0.3f;
+        const float RestShadowAlpha = 0.34f;
         const float LiftedShadowAlpha = 0.22f;
         const float LiftedScale = 1.06f;
 
